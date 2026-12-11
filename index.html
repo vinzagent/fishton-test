@@ -200,7 +200,7 @@
 <div style="background:linear-gradient(180deg,#ffd94d,#f0a500);color:#3a2400;font-weight:900;font-size:13px;border-radius:999px;padding:5px 12px;flex:none"><span id="lvBadge">Lv 100</span></div>
 <div style="flex:1"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:#fff"><span>GODLIKE FISHER</span><span style="color:#9db8cc"><span id="xpTxt">MAX LEVEL</span></span></div>
 <div style="height:8px;background:rgba(255,255,255,.14);border-radius:99px;margin-top:4px;overflow:hidden"><div id="xpFill" style="width:100%;height:100%;background:linear-gradient(90deg,#2e9bff,#19d3e6);border-radius:99px"></div></div></div></div>
-<div class="fl-energy"><div class="el"><span style="display:flex;align-items:center;gap:6px"><img id="energyIcon" style="width:20px;height:20px;border-radius:6px;object-fit:cover">ENERGY <span id="energyRegen" style="color:#7be495;font-size:11px"></span></span><span id="energyTxt">50 / 150</span></div><div class="fl-ebar"><div class="fl-efill" id="energyFill"></div></div></div>
+<div class="fl-energy"><div class="el"><span style="display:flex;align-items:center;gap:6px"><img id="energyIcon" style="width:20px;height:20px;border-radius:6px;object-fit:cover">ENERGY <span id="energyRegen" style="color:#7be495;font-size:11px"></span></span><span id="energyTxt">50 / 100</span></div><div class="fl-ebar"><div class="fl-efill" id="energyFill"></div></div></div>
 <button class="fl-cast" id="castBtn">CAST · 1 ENERGY</button>
 <div class="fl-nav">
 <div class="act"><span class="nic">⌂</span>Home</div><div><span class="nic">☰</span>Earn<span class="fl-dot"></span></div><div id="navMap" style="cursor:pointer" onclick="show('sMap')"><span class="nic">🗺</span>Map</div><div><span class="nic">📖</span>Book</div><div><span class="nic">🎣</span>Gear</div>
@@ -676,8 +676,8 @@ if(navigator.vibrate)navigator.vibrate([80,50,140]);}
 else m.textContent="That code does not exist. Check the channel for real codes.";});
 
 var playerLv=100,playerXp=1000000;function xpNeedFor(lv){return Math.round(100*Math.pow(lv,2)/100)*100;}var xpNeed=xpNeedFor(playerLv);
-/* ENERGY SYSTEM: max 100 +5 per 10 levels, 1 cast = 1, regen +1/min */
-function energyMax(){return 100+Math.floor(playerLv/10)*5;}
+/* ENERGY SYSTEM: max 50 +5 per 10 levels (Lv100=100), 1 cast = 1, regen +1/min */
+function energyMax(){return 50+Math.floor(playerLv/10)*5;}
 var energy=50,nextEnergyAt=Date.now()+60000;
 function renderEnergy(){var mx=energyMax();if(energy>mx)energy=mx;
 var t=document.getElementById("energyTxt"),f=document.getElementById("energyFill"),r=document.getElementById("energyRegen"),cb=document.getElementById("castBtn");
