@@ -73,7 +73,8 @@
 .fl-gtabs{display:flex;gap:7px;margin-top:11px}
 .fl-gtabs button{flex:1;padding:10px;border:1.5px solid rgba(255,255,255,.25);border-radius:11px;background:transparent;color:#c8dce8;font-size:13px;font-weight:900;cursor:pointer}
 .fl-gtabs button.act{background:linear-gradient(180deg,#ffcf28,#f0a500);color:#3a2400;border-color:transparent}
-.fl-glist{margin-top:11px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:6px}
+.fl-glist{margin-top:11px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-bottom:6px;flex:1;min-height:0}
+.fl-glist>*{flex:none}
 .fl-grow{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.14);border-radius:14px;padding:8px 10px;text-align:left}
 .fl-grow img{width:50px;height:50px;border-radius:11px;object-fit:cover;flex:none}
 .fl-grow .gn{font-size:14px;font-weight:900}
@@ -84,7 +85,8 @@
 .fl-questbtn{margin-top:10px;width:100%;padding:12px;border:1.5px solid #f5b301;border-radius:13px;background:rgba(245,179,1,.14);color:#ffe696;font-size:14.5px;font-weight:900;cursor:pointer;position:relative}
 .fl-qdot{position:absolute;top:-7px;right:-5px;background:#ff2e4d;color:#fff;border-radius:999px;padding:2px 8px;font-size:11px}
 .fl-quest{background:linear-gradient(180deg,#0d2136,#081826);padding:14px}
-.fl-qlist{margin-top:11px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.fl-qlist{margin-top:11px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.fl-qlist>*{flex:none}
 .fl-qrow{background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.14);border-radius:14px;padding:11px 12px;text-align:left}
 .fl-qrow.done{border-color:#f5b301;background:rgba(245,179,1,.12)}
 .fl-qtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
