@@ -1324,11 +1324,14 @@ function ftRenderProfile(){
   if(top&&!document.getElementById('ftAvatarChip')){
     var chip=document.createElement('button');
     chip.id='ftAvatarChip';
-    chip.innerHTML='<img src="'+(document.getElementById('welAv')?document.getElementById('welAv').src:'')+'" alt="">';
-    chip.style.cssText='margin-left:8px;width:46px;height:46px;border-radius:50%;border:2.5px solid #ffcf28;background:#123;padding:0;cursor:pointer;overflow:hidden;flex:none;order:2';
+    chip.innerHTML='<img src="'+(document.getElementById('welAv')?document.getElementById('welAv').src:'')+'" alt="">'+
+      '<span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;margin-left:6px;min-width:0"><span id="ftChipName" style="font-weight:900;font-size:12.5px;color:#fff;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+fisherName+'</span><span id="ftChipLv" style="font-weight:800;font-size:10px;color:#ffcf28">Lv '+playerLv+'</span></span>';
+    chip.style.cssText='margin-left:8px;height:42px;border-radius:21px;border:2px solid rgba(255,207,40,.55);background:rgba(255,207,40,.08);padding:2px 10px 2px 3px;cursor:pointer;flex:none;order:2;display:flex;align-items:center';
     var bal=top.querySelector('.fl-bal');
     if(bal)top.insertBefore(chip,bal); else top.appendChild(chip);
-    chip.querySelector('img').style.cssText='width:100%;height:100%;object-fit:cover';
+    chip.querySelector('img').style.cssText='width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none';
+    var st2=document.createElement('style');st2.textContent='#sMain .fl-bal{white-space:nowrap;padding:8px 12px;font-size:15px}#sMain .fl-bal img.qcoin{width:20px;height:20px}';
+    document.head.appendChild(st2);
     chip.addEventListener('click',function(){ if(window._ftMiniProf)window._ftMiniProf(); });
     window._ftUpdateChip=function(){var n=document.getElementById('ftChipName'),l=document.getElementById('ftChipLv');if(n)n.textContent=fisherName;if(l)l.textContent='Lv '+playerLv;};
     ['nameInput','profNameInput'].forEach(function(id){var el=document.getElementById(id);if(el)el.maxLength=10;});
