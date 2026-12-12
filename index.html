@@ -409,10 +409,7 @@ img.fcoin,img.qcoin{flex:none}
 </div></div>
 <div id="fishOv" style="display:none;position:absolute;inset:0;background:linear-gradient(180deg,#0d2c47,#06121f);z-index:50;background-size:cover;background-position:center;flex-direction:column;align-items:center;justify-content:flex-start;padding:calc(18px + var(--ft-safe-top,0px)) 18px 18px;text-align:center">
 <video id="fishVid" autoplay muted loop playsinline style="display:none;width:100%;height:130px;object-fit:cover;border-radius:18px;border:2px solid rgba(255,255,255,.25);margin-bottom:8px"></video><img id="fishImg" style="width:100%;height:130px;object-fit:cover;border-radius:18px;border:2px solid rgba(255,255,255,.25);margin-bottom:8px"><div id="fishMsg" style="font-size:21px;font-weight:900;color:#fff;height:60px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.25;overflow:hidden;text-shadow:0 2px 12px rgba(0,0,0,.8)">Waiting for a bite...</div>
-<div id="clockWrap" style="display:flex;justify-content:center;margin:4px 0 8px"><svg width="88" height="88" viewBox="0 0 74 74">
-<circle cx="37" cy="37" r="30" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="6"/>
-<circle id="clockRing" cx="37" cy="37" r="30" fill="none" stroke="#ffcf28" stroke-width="6" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="0" transform="rotate(-90 37 37)"/>
-<text id="clockTxt" x="37" y="42" text-anchor="middle" fill="#fff" font-size="15" font-weight="900">0:30</text></svg></div>
+<div id="clockWrap" style="margin:4px 0 6px;text-align:center"><span id="clockTxt" style="font-size:30px;font-weight:900;color:#ffcf28;text-shadow:0 2px 10px rgba(0,0,0,.5)">30s</span></div></div>
 <div id="bobber" style="font-size:54px;margin:14px 0;transition:transform .2s">🔴</div>
 <div id="ottoTalk" style="background:#fff;color:#12314f;font-weight:900;font-size:15px;border-radius:16px;padding:12px 16px;margin:6px 18px;position:relative">Hold it steady, friend!</div>
 <div id="reelWrap" style="display:none;width:100%">
@@ -745,7 +742,7 @@ renderBait();
 var FISH=[["Lake Trout","Common",50],["Golden Koi","Rare",300],["Rainbow Trout","Uncommon",120],["Catfish","Common",60],["Sturgeon","Epic",900]];var LAKE_IMG=["f001","f008","f018","f005","f019"];
 document.getElementById("castBtn").addEventListener("click",function(){
 if(!spendEnergy())return;consumeBait();ftCastStart();
-var ov=document.getElementById("fishOv");ov.style.display="flex";var _fs=document.getElementById("fishShadow");if(_fs)_fs.src=FISHIMGS[Math.floor(Math.random()*FISHIMGS.length)];var _cw2=document.getElementById("clockWrap");if(_cw2)_cw2.style.display="flex";var _cr0=document.getElementById("clockRing"),_ct0=document.getElementById("clockTxt");if(_cr0)_cr0.style.strokeDashoffset="0";if(_ct0)_ct0.textContent="0:30";var sc=document.querySelector(".fl-scene>img");var fi=document.getElementById("fishImg");if(fi)fi.src=(BOATSCENES[eqBoat]||BOATSCENES[0]||"");
+var ov=document.getElementById("fishOv");ov.style.display="flex";var _fs=document.getElementById("fishShadow");if(_fs)_fs.src=FISHIMGS[Math.floor(Math.random()*FISHIMGS.length)];var _cw2=document.getElementById("clockWrap");if(_cw2)_cw2.style.display="flex";var _ct0=document.getElementById("clockTxt");if(_ct0){_ct0.textContent="30s";_ct0.style.color="#ffcf28";}var sc=document.querySelector(".fl-scene>img");var fi=document.getElementById("fishImg");if(fi)fi.src=(BOATSCENES[eqBoat]||BOATSCENES[0]||"");
 var msg=document.getElementById("fishMsg"),bob=document.getElementById("bobber"),rw=document.getElementById("reelWrap"),close=document.getElementById("fishClose");
 msg.textContent=pityArmed?"Rare guarantee active! Waiting for a bite...":"Waiting for a bite...";bob.style.display="block";bob.textContent="🔴";bob.style.transform="";rw.style.display="none";close.style.display="none";
 var wait=biteWaitMs(eqBoat);
@@ -754,14 +751,11 @@ setTimeout(function(){
 bob.textContent="❗";setTimeout(function(){bob.style.display="none";},900);if(navigator.vibrate)navigator.vibrate([120,60,120]);
 msg.textContent="FISH ON! Hold the marker in the gold zone!";
 rw.style.display="block";
-var rs=RODSTATS[eqRod];var zoneW=rs[4],zoneL=40+Math.random()*(55-zoneW),pos=0,hold=0,timeLeft=30,last=Date.now(),done=false;
+var rs=RODSTATS[eqRod];var zoneW=Math.max(16,rs[4]+3),zoneL=35+Math.random()*(50-zoneW),pos=0,hold=0,timeLeft=30,last=Date.now(),done=false;
 var zone=document.getElementById("zone");zone.style.left=zoneL+"%";zone.style.width=zoneW+"%";
 var marker=document.getElementById("marker"),hb=document.getElementById("holdBar"),tm=document.getElementById("fishTimer");
 var btn=document.getElementById("reelBtn");
-var pressed=false;
-btn.addEventListener("pointerdown",function(e){e.preventDefault();pressed=true;});
-["pointerup","pointerleave","pointercancel"].forEach(function(ev){btn.addEventListener(ev,function(){pressed=false;});});
-btn.addEventListener("click",function(e){e.preventDefault();});
+btn.onclick=function(){pos=Math.min(pos+7,zoneL+zoneW-0.4);if(navigator.vibrate)navigator.vibrate(15);};
 function end(win){
 if(done)return;done=true;ftCastResult(win);rw.style.display="none";close.style.display="block";var _cw=document.getElementById("clockWrap");if(_cw)_cw.style.display="none";
 if(win){var _zonkChance=Math.max(8,(RODSTATS[eqRod][2]||30)-(rodLv[eqRod]-1)*0.5-baitZonkCut()); /* hidden junk chance: rod tier + upgrade -0.5/lv + bait cut, floor 8% - never shown to player (Kevin 2026-12-12) */
@@ -774,14 +768,13 @@ else{pityCount=_castRes&&_castRes.pityCount!==undefined?_castRes.pityCount:Math.
 }
 var iv=setInterval(function(){
 var now=Date.now(),dt=(now-last)/1000;last=now;
-pos=Math.max(0,Math.min(98,pos+(pressed?(42+rs[0]*1.5):-24)*dt));timeLeft-=dt;
+pos=Math.max(0,pos-1.6*dt);timeLeft-=dt;
 marker.style.left="calc("+pos+"% - 5px)";
-if(pos>=zoneL&&pos<=zoneL+zoneW){hold+=dt*1.5;}else{hold=Math.max(0,hold-dt*0.5);}
+if(pos>=zoneL&&pos<=zoneL+zoneW){hold+=dt;}else{hold=Math.max(0,hold-dt*0.4);}
 hb.style.width=Math.min(100,hold/rs[3]*100)+"%";
 tm.textContent="Hold "+hold.toFixed(1)+"/"+rs[3].toFixed(1)+"s · "+RODS[eqRod][0]+" · "+BOATS[eqBoat][0];
-var _cr=document.getElementById("clockRing"),_ch=null,_ct=document.getElementById("clockTxt");
-if(_cr){var _f=Math.max(0,timeLeft/30);_cr.style.strokeDashoffset=(188.5*(1-_f)).toFixed(1);_cr.style.stroke=timeLeft<8?"#ff4757":"#ffcf28";
-_ct.textContent=Math.floor(Math.ceil(timeLeft)/60)+":"+("0"+(Math.ceil(timeLeft)%60)).slice(-2);}
+var _ct=document.getElementById("clockTxt");
+if(_ct){_ct.textContent=Math.max(0,Math.ceil(timeLeft))+"s";_ct.style.color=timeLeft<8?"#ff4757":"#ffcf28";}
 if(pos>98){pos=98;}
 if(hold>=rs[3]){clearInterval(iv);end(true);}
 if(timeLeft<=0){clearInterval(iv);end(false);}
