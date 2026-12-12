@@ -1278,4 +1278,24 @@ function ftRenderProfile(){
   }catch(e){}
   document.addEventListener('DOMContentLoaded',apply);
 })();
+</script><script>
+/* ===== FishTON v6: wire bottom-nav Gear tab to mini profile + bigger top gear ===== */
+(function(){
+  var items=document.querySelectorAll('.fl-nav div');
+  var gearTab=items[4];
+  if(gearTab&&!gearTab.dataset.ftWired){
+    gearTab.dataset.ftWired='1';
+    gearTab.style.cursor='pointer';
+    gearTab.innerHTML='<span class="nic">👤</span>Profile';
+    gearTab.addEventListener('click',function(){ if(window._ftMiniProf)window._ftMiniProf(); });
+  }
+  var g=document.getElementById('profBtn');
+  if(g&&!g.dataset.ftBig){
+    g.dataset.ftBig='1';
+    g.style.cssText='margin:34px 8px 0 0;width:44px;height:44px;font-size:20px;border-radius:13px;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,25';
+    // rebuild cleanly instead of fragile inline copy
+    g.style.cssText='';
+    g.setAttribute('style','margin-right:8px;margin-top:30px;width:44px;height:44px;font-size:20px;border-radius:13px;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;flex:none');
+  }
+})();
 </script></body></html>
