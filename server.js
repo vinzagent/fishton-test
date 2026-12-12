@@ -3,7 +3,7 @@
 const http = require('http'), crypto = require('crypto'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
-const BOT_USERNAME = process.env.BOT_USERNAME || 'YourBot';
+const BOT_USERNAME = (process.env.BOT_USERNAME || 'YourBot').replace(/^@+/, '');
 const PORT = process.env.PORT || 3000;
 const REF_BONUS = 5000;
 const JOIN_BONUS = 1000;
