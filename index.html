@@ -1325,15 +1325,17 @@ function ftRenderProfile(){
     var chip=document.createElement('button');
     chip.id='ftAvatarChip';
     chip.innerHTML='<img src="'+(document.getElementById('welAv')?document.getElementById('welAv').src:'')+'" alt="">'+
-      '<span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;margin-left:6px;min-width:0"><span id="ftChipName" style="font-weight:900;font-size:12.5px;color:#fff;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+fisherName+'</span><span id="ftChipLv" style="font-weight:800;font-size:10px;color:#ffcf28">Lv '+playerLv+'</span></span>';
+      '<span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;margin-left:6px;min-width:0"><span id="ftChipName" style="font-weight:900;font-size:12.5px;color:#fff;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(fisherName.length>6?fisherName.slice(0,6)+'…':fisherName)+'</span><span id="ftChipLv" style="font-weight:800;font-size:10px;color:#ffcf28">Lv '+playerLv+'</span></span>';
     chip.style.cssText='margin-left:8px;height:42px;border-radius:21px;border:2px solid rgba(255,207,40,.55);background:rgba(255,207,40,.08);padding:2px 10px 2px 3px;cursor:pointer;flex:none;order:2;display:flex;align-items:center';
     var bal=top.querySelector('.fl-bal');
     if(bal)top.insertBefore(chip,bal); else top.appendChild(chip);
     chip.querySelector('img').style.cssText='width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none';
-    var st2=document.createElement('style');st2.textContent='#sMain .fl-top{gap:7px}#sMain .fl-logo{font-size:24px;flex:none}#sMain .fl-bal{flex:1;min-width:0;overflow:hidden;padding:8px 10px;font-size:14px}#sMain .fl-bal .balVal{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;max-width:100%}#sMain .fl-bal img.qcoin{width:18px;height:18px;flex:none}';
+    var st2=document.createElement('style');st2.textContent='#sMain .fl-top{gap:7px}#sMain .fl-logo{font-size:24px;flex:none}#sMain .fl-bal{flex:none;padding:8px 14px;font-size:15px}#sMain .fl-bal img.qcoin{width:20px;height:20px;flex:none}';
     document.head.appendChild(st2);
+    window._ftFmtBal=function(v){v=Math.round(v);return v>=1e9?(v/1e9).toFixed(v%1e9?1:0).replace(/\.0$/,'')+'B':v>=1e6?(v/1e6).toFixed(v%1e6?1:0).replace(/\.0$/,'')+'M':v>=1e3?(v/1e3).toFixed(v%1e3?1:0).replace(/\.0$/,'')+'K':''+v;};
+    setInterval(function(){var el=document.querySelector('#sMain .fl-bal .balVal');if(el&&window.qBalance!==undefined)el.textContent=window._ftFmtBal(qBalance);},500);
     chip.addEventListener('click',function(){ if(window._ftMiniProf)window._ftMiniProf(); });
-    window._ftUpdateChip=function(){var n=document.getElementById('ftChipName'),l=document.getElementById('ftChipLv');if(n)n.textContent=fisherName;if(l)l.textContent='Lv '+playerLv;};
+    window._ftUpdateChip=function(){var n=document.getElementById('ftChipName'),l=document.getElementById('ftChipLv');if(n)n.textContent=fisherName.length>6?fisherName.slice(0,6)+'…':fisherName;if(l)l.textContent='Lv '+playerLv;};
     ['nameInput','profNameInput'].forEach(function(id){var el=document.getElementById(id);if(el)el.maxLength=10;});
     if(typeof applyName==='function'){var _an=applyName;applyName=function(n){_an(n);if(window._ftUpdateChip)window._ftUpdateChip();};}
   }
