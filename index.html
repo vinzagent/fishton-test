@@ -829,18 +829,18 @@ else m.textContent="That code does not exist. Check the channel for real codes."
 var playerLv=100,playerXp=1000000;function xpNeedFor(lv){return Math.round(100*Math.pow(lv,2)/100)*100;}var xpNeed=xpNeedFor(playerLv);
 /* ENERGY SYSTEM: max 50 +5 per 10 levels (Lv100=100), 1 cast = 1, regen +1/min */
 function energyMax(){return 50+Math.floor(playerLv/10)*5;}
-var energy=50,nextEnergyAt=Date.now()+60000;
+var energy=50,nextEnergyAt=Date.now()+30000;
 function renderEnergy(){var mx=energyMax();if(energy>mx)energy=mx;
 var t=document.getElementById("energyTxt"),f=document.getElementById("energyFill"),r=document.getElementById("energyRegen"),cb=document.getElementById("castBtn");
 if(t)t.textContent=energy+" / "+mx;
 if(f){f.style.width=(mx?energy/mx*100:0)+"%";f.style.background=energy<=0?"linear-gradient(90deg,#ff4757,#ff7a1a)":energy<=15?"linear-gradient(90deg,#ff7a1a,#ffcf28)":"linear-gradient(90deg,#2fbf71,#7be495)";}
 if(r){if(energy>=mx)r.textContent="· FULL";else{var s=Math.max(0,Math.ceil((nextEnergyAt-Date.now())/1000));r.textContent="· +1 in "+Math.floor(s/60)+":"+("0"+(s%60)).slice(-2);}}
 if(cb){cb.textContent=energy>0?"CAST · 1 ENERGY":"NO ENERGY";cb.style.opacity=energy>0?"1":".65";}}
-function addEnergy(n){var mx=energyMax();energy=Math.min(mx,energy+n);if(energy<mx&&nextEnergyAt<=Date.now())nextEnergyAt=Date.now()+60000;renderEnergy();return energy;}
+function addEnergy(n){var mx=energyMax();energy=Math.min(mx,energy+n);if(energy<mx&&nextEnergyAt<=Date.now())nextEnergyAt=Date.now()+30000;renderEnergy();return energy;}
 function refillEnergy(){energy=energyMax();renderEnergy();return energy;}
 function spendEnergy(){if(energy<=0){document.querySelector(".fl-bubble").textContent="Out of energy, friend! Watch an ad or wait a minute.";document.getElementById("energyModal").style.display="flex";if(navigator.vibrate)navigator.vibrate(80);renderEnergy();return false;}
-var wasFull=energy>=energyMax();energy--;if(wasFull)nextEnergyAt=Date.now()+60000;renderEnergy();return true;}
-if(!window._energyInt){window._energyInt=setInterval(function(){if(energy<energyMax()&&Date.now()>=nextEnergyAt){energy++;nextEnergyAt=Date.now()+60000;}renderEnergy();},1000);}
+var wasFull=energy>=energyMax();energy--;if(wasFull)nextEnergyAt=Date.now()+30000;renderEnergy();return true;}
+if(!window._energyInt){window._energyInt=setInterval(function(){if(energy<energyMax()&&Date.now()>=nextEnergyAt){energy++;nextEnergyAt=Date.now()+30000;}renderEnergy();},1000);}
 (function(){var ic=document.getElementById("energyIcon"),mi=document.getElementById("energyModalIcon");if(typeof SPINICONS!=="undefined"&&SPINICONS[3]){if(ic)ic.src=SPINICONS[3];if(mi)mi.src=SPINICONS[3];}})();
 document.getElementById("energyClose").addEventListener("click",function(){document.getElementById("energyModal").style.display="none";});
 var energyAdsLeft=10;
@@ -1081,7 +1081,7 @@ function ftApplyState(st){
   try{
     if(st.name&&st.name!==fisherName&&typeof applyName==='function'){applyName(st.name);}
     qBalance=Math.round(st.fish||0); playerXp=Math.round(st.xp||0); playerLv=Math.min(100,Math.max(1,Math.round(st.lv||1))); xpNeed=xpNeedFor(playerLv);
-    energy=Math.max(0,Math.round(st.energy||0)); nextEnergyAt=st.nextEnergyAt||Date.now()+60000; energyAdsLeft=Math.max(0,Math.round(st.energyAdsLeft||10));
+    energy=Math.max(0,Math.round(st.energy||0)); nextEnergyAt=st.nextEnergyAt||Date.now()+30000; energyAdsLeft=Math.max(0,Math.round(st.energyAdsLeft||10));
     if(Array.isArray(st.rodLv)&&st.rodLv.length===10)rodLv=st.rodLv.slice();
     if(Array.isArray(st.boatLv)&&st.boatLv.length===8)boatLv=st.boatLv.slice();
     if(Array.isArray(st.rodOwn)&&st.rodOwn.length===10)rodOwn=st.rodOwn.slice();

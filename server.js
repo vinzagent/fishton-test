@@ -100,10 +100,10 @@ function userSummary(u) {
 
 function regenEnergy(st) {
   const mx = energyMax(st.lv);
-  if (st.energy >= mx) { st.nextEnergyAt = Date.now() + 60000; return; }
+  if (st.energy >= mx) { st.nextEnergyAt = Date.now() + 30000; return; }
   if (st.nextEnergyAt && Date.now() >= st.nextEnergyAt) {
     st.energy = Math.min(mx, st.energy + 1);
-    st.nextEnergyAt = Date.now() + 60000;
+    st.nextEnergyAt = Date.now() + 30000;
   }
 }
 
