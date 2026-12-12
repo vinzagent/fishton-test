@@ -80,6 +80,7 @@ function sanitizeState(st) {
   st.catches = num(st.catches, 0, 1e7, 0);
   st.bestFish = num(st.bestFish, 0, 1e8, 0);
   st.casts = num(st.casts, 0, 1e7, 0);
+  st.onboarded = num(st.onboarded, 0, 1, 0);
   // anti-cheat bound: 1 cast can yield at most 100,000,000 FISH (Megalodon sell price)
   const fishCap = st.casts * 1e8 + 5e7;
   if (st.fish > fishCap) st.fish = Math.round(fishCap);

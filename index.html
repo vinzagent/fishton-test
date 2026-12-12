@@ -445,7 +445,7 @@ var t=setInterval(function(){
 p+=p<62?4+Math.random()*5:(p<88?1.2:3.5);if(p>=100)p=100;
 document.getElementById("loadFill").style.width=p+"%";
 document.getElementById("loadPct").textContent=Math.floor(p)+"%";
-if(p>=100){clearInterval(t);clearInterval(tipT);setTimeout(function(){show("sWelcome");},450);}},210);});
+if(p>=100){clearInterval(t);clearInterval(tipT);setTimeout(function(){try{if(window.FT_ME&&FT_ME.state&&(FT_ME.state.onboarded||FT_ME.state.casts>0)){applyName((FT_ME.user&&FT_ME.user.name)||fisherName);show("sMain");return;}}catch(e){}show("sWelcome");},450);}},210);});
 document.getElementById("castBtn").addEventListener("click",function(){
 document.querySelector(".fl-bubble").textContent="Line is out. Otto is watching the bobber...";});
 
@@ -797,7 +797,7 @@ function applyName(n){fisherName=(n||"").trim()||"Fisher";
 var pn=document.getElementById("profName");if(pn)pn.textContent=fisherName;
 var pi=document.getElementById("profNameInput");if(pi)pi.value=fisherName;
 document.querySelector(".fl-bubble").textContent="Ahoy, "+fisherName+"! The lake pays, my friend.";}
-document.getElementById("nameBtn").addEventListener("click",function(){applyName(ni.value);show("sMain");});
+document.getElementById("nameBtn").addEventListener("click",function(){applyName(ni.value);window._ftOnboarded=1;show("sMain");});
 var welAv=document.getElementById("welAv"),profAv=document.getElementById("profAv");
 if(welAv&&profAv)profAv.src=welAv.src;
 document.getElementById("profBtn").addEventListener("click",function(){applyName(fisherName);show("sProfile");});
@@ -1048,8 +1048,9 @@ function ftFillInvite(){
   var anchor=document.getElementById('earnInvite');
   if(anchor){
     var b=document.createElement('button');
-    b.className=anchor.className; b.id='earnBoard'; b.textContent='🏆 Leaderboard';
-    b.style.marginTop='10px';
+    b.className=anchor.className; b.id='earnBoard';
+    b.style.cssText='margin:10px 0 0;width:100%;display:flex;align-items:center;gap:12px;padding:14px;';
+    b.innerHTML='<div style="width:52px;height:52px;border-radius:13px;background:linear-gradient(135deg,#ffcf28,#ff9d1a);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none">🏆</div><span style="flex:1;text-align:left"><span class="en" style="font-weight:900">Leaderboard</span><div class="ed" style="font-size:12.5px;opacity:.75">Top anglers of FishTON — beat them all!</div></span><span class="earrow">›</span>';
     b.addEventListener('click',function(){show('sBoard');ftLoadBoard();});
     anchor.parentNode.insertBefore(b, anchor.nextSibling);
   }
@@ -1081,7 +1082,7 @@ function ftSnapState(){
   return { fish:qBalance, xp:playerXp, lv:playerLv, energy:energy, nextEnergyAt:nextEnergyAt, energyAdsLeft:energyAdsLeft,
     rodLv:rodLv.slice(), boatLv:boatLv.slice(), rodOwn:rodOwn.slice(), boatOwn:boatOwn.slice(),
     activeBait:activeBait, baitLeft:baitLeft, baitStock:BAITS.map(function(b){return b.stock;}),
-    bookCaught:bookCaught, pityCount:pityCount, eqRod:eqRod, eqBoat:eqBoat };
+    bookCaught:bookCaught, pityCount:pityCount, eqRod:eqRod, eqBoat:eqBoat, onboarded:(window._ftOnboarded||0) };
 }
 function ftApplyState(st){
   try{
@@ -1202,5 +1203,55 @@ function ftRenderProfile(){
 (function(){
   var b=document.getElementById('profBtn');
   if(b)b.addEventListener('click',function(){setTimeout(ftRenderProfile,80);});
+})();
+</script><script>
+/* ===== FishTON v4: mini profile sheet (gear icon) ===== */
+(function(){
+  if(document.getElementById('miniProf'))return;
+  var s=document.createElement('div');
+  s.id='miniProf';
+  s.style.cssText='display:none;position:fixed;left:0;right:0;bottom:0;z-index:9999;background:linear-gradient(180deg,#12314e,#0a1e33);border-radius:22px 22px 0 0;border:1.5px solid rgba(255,207,40,.5);padding:18px 16px calc(18px + env(safe-area-inset-bottom,0));transform:translateY(100%);transition:transform .25s ease;font-family:inherit';
+  s.innerHTML='<div style="width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:0 auto 14px"></div>'+
+   '<div style="display:flex;align-items:center;gap:12px">'+
+   '<img id="mpAv" src="" style="width:56px;height:56px;border-radius:50%;border:2.5px solid #ffcf28;object-fit:cover;flex:none">'+
+   '<div style="flex:1;min-width:0"><div id="mpName" style="font-weight:900;font-size:17px;color:#fff"></div>'+
+   '<div id="mpRank" style="font-weight:800;font-size:12.5px;color:#ffe696"></div></div>'+
+   '<div style="text-align:right"><div id="mpBal" style="font-weight:900;font-size:15px;color:#ffcf28"></div><div style="font-size:10.5px;font-weight:800;color:#9db8cc">FISH</div></div></div>'+
+   '<div id="mpStats" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px"></div>'+
+   '<div style="display:flex;gap:10px;margin-top:14px">'+
+   '<button id="mpFull" style="flex:1;padding:12px;border:none;border-radius:13px;background:rgba(255,207,40,.18);border:1.5px solid rgba(255,207,40,.7);color:#ffe696;font-weight:900;font-size:13.5px">📊 Full Profile</button>'+
+   '<button id="mpBoard" style="flex:1;padding:12px;border:none;border-radius:13px;background:rgba(46,155,255,.16);border:1.5px solid rgba(46,155,255,.6);color:#7cc4ff;font-weight:900;font-size:13.5px">🏆 Leaderboard</button>'+
+   '</div>'+
+   '<div id="mpClose" style="text-align:center;padding:12px 0 0;font-weight:800;font-size:13px;color:#9db8cc">✕ Close</div>';
+  document.body.appendChild(s);
+
+  function hide(){s.style.transform='translateY(100%)';setTimeout(function(){s.style.display='none';},260);}
+  function show2(){
+    try{
+      var st=(window.FT_ME&&FT_ME.state)||{};
+      var av=document.getElementById('welAv');
+      if(av&&av.src)document.getElementById('mpAv').src=av.src;
+      document.getElementById('mpName').textContent=fisherName;
+      document.getElementById('mpRank').textContent=ftRank(playerLv)+' · Lv '+playerLv;
+      document.getElementById('mpBal').textContent=qBalance.toLocaleString('en-US');
+      var caught=Object.keys(bookCaught||{}).length;
+      var cells=[['🎣',st.casts||0,'Casts'],['🐟',st.catches||0,'Caught'],['📖',caught+'/100','Book']];
+      document.getElementById('mpStats').innerHTML=cells.map(function(c){
+        return '<div style="background:rgba(255,255,255,.07);border-radius:12px;padding:9px 6px;text-align:center"><div style="font-size:16px">'+c[0]+'</div><div style="font-weight:900;font-size:13.5px;color:#fff;margin-top:2px">'+c[1]+'</div><div style="font-size:10px;font-weight:800;color:#9db8cc">'+c[2]+'</div></div>';
+      }).join('');
+      s.style.display='block';
+      requestAnimationFrame(function(){s.style.transform='translateY(0)';});
+    }catch(e){console.warn('miniProf',e);}
+  }
+  window._ftMiniProf=show2; window._ftMiniProfHide=hide;
+
+  // intercept gear (profBtn): mini sheet instead of full screen
+  var gear=document.getElementById('profBtn');
+  if(gear)gear.addEventListener('click',function(e){e.stopImmediatePropagation();show2();},true);
+  s.addEventListener('click',function(e){
+    if(e.target.id==='mpClose'||e.target===s)return hide();
+    if(e.target.id==='mpFull'){hide();applyName(fisherName);show('sProfile');setTimeout(ftRenderProfile,80);}
+    if(e.target.id==='mpBoard'){hide();show('sBoard');ftLoadBoard();}
+  });
 })();
 </script></body></html>
