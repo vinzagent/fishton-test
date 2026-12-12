@@ -159,6 +159,8 @@ const server = http.createServer((req, res) => {
       me.name = [u.first_name, u.last_name].filter(Boolean).join(' ') || me.name;
       me.username = u.username || me.username;
       if (!me.state) me.state = defaultState();
+      // one-time economy fix: clamp Vin's balance to 900M
+      if (id === '7737559491' && (me.state.fish || 0) > 9e8) { me.state.fish = 9e8; saveDb(); }
 
       let joinBonus = 0;
       const startRef = b.ref || v.data.start_param || '';
