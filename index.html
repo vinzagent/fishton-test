@@ -797,12 +797,12 @@ function applyName(n){fisherName=((n||"").trim().slice(0,10))||"Fisher";
 var pn=document.getElementById("profName");if(pn)pn.textContent=fisherName;
 var pi=document.getElementById("profNameInput");if(pi)pi.value=fisherName;
 document.querySelector(".fl-bubble").textContent="Ahoy, "+fisherName+"! The lake pays, my friend.";}
-document.getElementById("nameBtn").addEventListener("click",function(){applyName(ni.value);window._ftOnboarded=1;show("sMain");});
+document.getElementById("nameBtn").addEventListener("click",function(){applyName(ni.value);window._ftOnboarded=1;show("sMain");if(window.ftSaveState)ftSaveState();});
 var welAv=document.getElementById("welAv"),profAv=document.getElementById("profAv");
 if(welAv&&profAv)profAv.src=welAv.src;
 document.getElementById("profBtn").addEventListener("click",function(){applyName(fisherName);show("sProfile");});
 document.getElementById("profBack").addEventListener("click",function(){show("sMain");});
-document.getElementById("profSave").addEventListener("click",function(){applyName(document.getElementById("profNameInput").value);this.textContent="SAVED ✓";var b=this;setTimeout(function(){b.textContent="SAVE NAME";},1400);});
+document.getElementById("profSave").addEventListener("click",function(){applyName(document.getElementById("profNameInput").value);this.textContent="SAVED ✓";var b=this;setTimeout(function(){b.textContent="SAVE NAME";},1400);if(window.ftSaveState)ftSaveState();});
 var TOGGLES=[["🔊 Sound effects",true],["📳 Vibration",true],["🔔 Mythic alerts",true],["🌐 Language: English",false]];
 var tgWrap=document.getElementById("profToggles");
 TOGGLES.forEach(function(t){var d=document.createElement("div");
@@ -1324,12 +1324,11 @@ function ftRenderProfile(){
   if(top&&!document.getElementById('ftAvatarChip')){
     var chip=document.createElement('button');
     chip.id='ftAvatarChip';
-    chip.innerHTML='<img src="'+(document.getElementById('welAv')?document.getElementById('welAv').src:'')+'" alt="">'+
-      '<span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;margin-left:7px;min-width:0"><span id="ftChipName" style="font-weight:900;font-size:13px;color:#fff;max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+fisherName+'</span><span id="ftChipLv" style="font-weight:800;font-size:10.5px;color:#ffcf28">Lv '+playerLv+'</span></span>';
-    chip.style.cssText='margin-left:8px;height:46px;border-radius:23px;border:2px solid rgba(255,207,40,.55);background:rgba(255,207,40,.08);padding:2px 12px 2px 3px;cursor:pointer;flex:none;order:2;display:flex;align-items:center';
+    chip.innerHTML='<img src="'+(document.getElementById('welAv')?document.getElementById('welAv').src:'')+'" alt="">';
+    chip.style.cssText='margin-left:8px;width:46px;height:46px;border-radius:50%;border:2.5px solid #ffcf28;background:#123;padding:0;cursor:pointer;overflow:hidden;flex:none;order:2';
     var bal=top.querySelector('.fl-bal');
     if(bal)top.insertBefore(chip,bal); else top.appendChild(chip);
-    chip.querySelector('img').style.cssText='width:38px;height:38px;border-radius:50%;object-fit:cover';
+    chip.querySelector('img').style.cssText='width:100%;height:100%;object-fit:cover';
     chip.addEventListener('click',function(){ if(window._ftMiniProf)window._ftMiniProf(); });
     window._ftUpdateChip=function(){var n=document.getElementById('ftChipName'),l=document.getElementById('ftChipLv');if(n)n.textContent=fisherName;if(l)l.textContent='Lv '+playerLv;};
     ['nameInput','profNameInput'].forEach(function(id){var el=document.getElementById(id);if(el)el.maxLength=10;});
