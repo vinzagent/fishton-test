@@ -1499,20 +1499,10 @@ if(typeof ftRank==='function'){var _ftRankOld=null;}
 function ftTierUI(){
   try{
     var bd=window.ftBadgeFor?ftBadgeFor(playerLv):'';
-    var chip=document.getElementById('ftAvatarChip');
-    if(chip){var im=chip.querySelector('img');
-      if(im){ // keep otter, wrap + badge overlay bottom-right
-        var av=document.createElement('span');av.id='ftChipBadge';av.style.cssText='position:relative;width:31px;height:31px;display:block;flex:none';
-        av.innerHTML=im.outerHTML+'<span style="position:absolute;right:-4px;bottom:-5px;width:17px;height:19px;overflow:hidden;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))"><span style="width:120px;height:132px;display:block;transform:scale(0.14);transform-origin:top left">'+bd+'</span></span>';
-        im.replaceWith(av);
-      } else { var cb=document.getElementById('ftChipBadge');
-        if(cb){var ov=cb.querySelector('span > span');if(ov)ov.innerHTML=bd;}
-      }
-    }
     var rt=document.getElementById('rankTxt');
     if(rt)rt.textContent=ftRank(playerLv);
     var mpR=document.getElementById('mpRank');
-    if(mpR){var t=ftRank(playerLv);mpR.innerHTML='<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:26px;height:29px;overflow:hidden;display:inline-block"><span style="width:120px;height:132px;display:block;transform:scale(0.216);transform-origin:top left">'+bd+'</span></span>'+t+' · Lv '+playerLv+'</span>';}
+    if(mpR){mpR.textContent=ftRank(playerLv)+' · Lv '+playerLv;}
   }catch(e){console.warn('ftTierUI',e);}
 }
 var _ftRenderProfileOld=ftRenderProfile;
