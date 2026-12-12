@@ -77,6 +77,8 @@ function sanitizeState(st) {
   st.activeBait = num(st.activeBait, -1, 2, -1);
   st.baitLeft = num(st.baitLeft, 0, 99, 0);
   st.pityCount = num(st.pityCount, 0, 50, 0);
+  st.catches = num(st.catches, 0, 1e7, 0);
+  st.bestFish = num(st.bestFish, 0, 1e8, 0);
   st.casts = num(st.casts, 0, 1e7, 0);
   // anti-cheat bound: 1 cast can yield at most 100,000,000 FISH (Megalodon sell price)
   const fishCap = st.casts * 1e8 + 5e7;
@@ -113,12 +115,16 @@ const server = http.createServer((req, res) => {
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', ...cors }); res.end(JSON.stringify(obj)); };
 
   if (req.method === 'GET' && !req.url.startsWith('/api/')) {
-    let f = req.url === '/' ? '/index.html' : req.url.split('?')[0];
+    let f = req.url.split('?')[0];
+    if (f === '/') f = '/index.html';
     f = path.join(PUBLIC_DIR, path.normalize(f).replace(/^(\.\.[/\\])+/, ''));
     if (!f.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); }
     if (fs.existsSync(f) && fs.statSync(f).isFile()) {
       const ext = path.extname(f);
-      res.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.webp': 'image/webp', '.js': 'text/javascript' }[ext] || 'application/octet-stream' });
+      res.writeHead(200, {
+        'Content-Type': { '.html': 'text/html', '.webp': 'image/webp', '.js': 'text/javascript' }[ext] || 'application/octet-stream',
+        'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400',
+      });
       return fs.createReadStream(f).pipe(res);
     }
     res.writeHead(404); return res.end('Not found');
@@ -126,7 +132,7 @@ const server = http.createServer((req, res) => {
 
   let body = '';
   req.on('data', c => { body += c; if (body.length > 1e6) req.destroy(); });
-  req.on('end', () => {
+  req.on('end', async () => {
     let b = {}; try { b = JSON.parse(body || '{}'); } catch (e) {}
 
     if (req.url === '/api/auth' && req.method === 'POST') {
@@ -242,12 +248,15 @@ const server = http.createServer((req, res) => {
           out.fish = { idx: p.fishIdx, name: f[0], tier: f[1], value: f[2] };
           out.xp = xp; out.fishValue = f[2]; out.luckUp = p.luckUp;
           out.fishId = p.fishIdx + 1; // book numbering = lake fish idx+1 range 1..5 area
+          st.catches = (st.catches || 0) + 1;
+          st.bestFish = Math.max(st.bestFish || 0, f[2]);
           st.pityCount = (f[1] === 'Rare' || f[1] === 'Epic') ? 0 : Math.min(50, st.pityCount + 1);
         }
       } else if (!win) {
         st.pityCount = Math.min(50, st.pityCount + 1);
       }
       out.pityCount = st.pityCount; out.fishBalance = st.fish; out.lv = st.lv; out.xp = st.xp;
+      out.catches = st.catches; out.bestFish = st.bestFish; out.casts = st.casts;
       out.bookCaught = st.bookCaught; out.energy = st.energy;
       save();
       return send(200, out);
@@ -268,7 +277,63 @@ const server = http.createServer((req, res) => {
       return send(200, { board: top.map(userSummary) });
     }
 
+    if (req.url === '/api/stars/invoice' && req.method === 'POST') {
+      const v = validateInitData(b.initData || '');
+      if (!v.ok) return send(401, { error: 'bad initData signature' });
+      const u = v.data && v.data.user; if (!u) return send(400, {});
+      const me = db.users[String(u.id)]; if (!me) return send(404, {});
+      const rodIdx = Math.round(+b.rodIdx);
+      const STARS_PRICES = [0, 0, 0, 0, 0, 250, 500, 1000, 2000, 5000];
+      const ROD_NAMES = ["Bamboo Rod","Wooden Rod","Fiberglass Rod","Carbon Rod","Pro Carbon Rod","Titanium Rod","Golden Rod","Diamond Rod","TON Rod","Legendary Rod"];
+      if (!(rodIdx >= 5 && rodIdx <= 9)) return send(400, { error: 'rod not purchasable' });
+      if (!BOT_TOKEN) return send(503, { error: 'stars_unavailable', note: 'Set BOT_TOKEN on the server to enable Stars payments' });
+      if (me.state.rodOwn[rodIdx]) return send(200, { ok: true, alreadyOwned: true });
+      const amount = STARS_PRICES[rodIdx];
+      const payload = `rod:${rodIdx}:${me.id}`;
+      me.state.starsOrder = payload;
+      save();
+      try {
+        const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/createInvoiceLink`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: ROD_NAMES[rodIdx], description: `FishTON premium fishing rod — ${ROD_NAMES[rodIdx]}`,
+            payload, currency: 'XTR', prices: [{ label: ROD_NAMES[rodIdx], amount }],
+          }),
+        });
+        const j = await r.json();
+        if (!j.ok || !j.result) return send(502, { error: 'invoice_failed', detail: j.description });
+        return send(200, { ok: true, url: j.result, amount });
+      } catch (e) { return send(502, { error: 'telegram_unreachable' }); }
+    }
+
+    if (req.url === '/api/tg/webhook' && req.method === 'POST') {
+      const secret = process.env.WEBHOOK_SECRET || crypto.createHash('sha256').update(BOT_TOKEN).digest('hex');
+      if ((req.headers['x-telegram-bot-api-secret-token'] || '') !== secret) { res.writeHead(403); return res.end(); }
+      try {
+        const upd = b;
+        const pay = upd.message && upd.message.successful_payment;
+        if (pay && typeof pay.invoice_payload === 'string') {
+          const m = pay.invoice_payload.match(/^rod:(\d):(\d+)$/);
+          if (m && db.users[m[2]]) {
+            db.users[m[2]].state.rodOwn[+m[1]] = 1;
+            db.users[m[2]].state.starsOrder = null;
+            save();
+          }
+        }
+      } catch (e) {}
+      res.writeHead(200); return res.end('OK');
+    }
+
     send(404, { error: 'not found' });
   });
 });
-server.listen(PORT, () => console.log(`FishTON backend v2 on :${PORT} (bot=@${BOT_USERNAME}${BOT_TOKEN ? '' : ', DEV MODE: initData NOT validated — set BOT_TOKEN in prod!'})`));
+server.listen(PORT, () => {
+  console.log(`FishTON backend v2 on :${PORT} (bot=@${BOT_USERNAME}${BOT_TOKEN ? '' : ', DEV MODE: initData NOT validated — set BOT_TOKEN in prod!'})`);
+  if (BOT_TOKEN && process.env.APP_URL) {
+    const secret = process.env.WEBHOOK_SECRET || crypto.createHash('sha256').update(BOT_TOKEN).digest('hex');
+    fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setWebhook`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: process.env.APP_URL.replace(/\/$/, '') + '/api/tg/webhook', secret_token: secret, allowed_updates: ['message'] }),
+    }).then(r => r.json()).then(j => console.log('setWebhook:', j.ok ? 'OK' : j.description)).catch(e => console.warn('setWebhook failed:', e.message));
+  }
+});

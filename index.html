@@ -483,7 +483,19 @@ function statBar(label,val,max,color){var p=Math.min(100,parseFloat(val)/max*100
 var RODSTARS=[0,0,0,0,0,250,500,1000,2000,5000];var _starsRod=-1,_starsDone=false;
 function openStars(i){_starsRod=i;_starsDone=false;document.getElementById("starsImg").src=RODIMGS[i];document.getElementById("starsImg").style.borderColor=TIERS[i][2];document.getElementById("starsName").textContent=RODS[i][0];document.getElementById("starsTier").textContent=TIERS[i][0]+" "+TIERS[i][1]+" · Max Weight "+RODS[i][1];document.getElementById("starsPrice").textContent="⭐ "+RODSTARS[i].toLocaleString("en-US")+" Stars";document.getElementById("starsNote").textContent="Paid with Telegram Stars";var pay=document.getElementById("starsPay");pay.disabled=false;pay.style.opacity="1";pay.textContent="Pay ⭐ "+RODSTARS[i].toLocaleString("en-US");document.getElementById("starsCancel").textContent="Cancel";document.getElementById("starsModal").style.display="flex";}
 document.getElementById("starsCancel").addEventListener("click",function(){document.getElementById("starsModal").style.display="none";});
-document.getElementById("starsPay").addEventListener("click",function(){var i=_starsRod,pay=this;if(i<0)return;if(_starsDone){eqRod=i;document.getElementById("starsModal").style.display="none";renderGear("rods");updateScene();document.querySelector(".fl-bubble").textContent=RODS[i][0]+" equipped. Thank you, friend!";return;}pay.disabled=true;pay.style.opacity=".65";pay.textContent="Processing payment...";setTimeout(function(){rodOwn[i]=1;_starsDone=true;pay.disabled=false;pay.style.opacity="1";pay.textContent="Equip now";document.getElementById("starsPrice").textContent="✓ Payment successful";document.getElementById("starsNote").textContent=RODS[i][0]+" is yours now. Otto thanks you, friend!";document.getElementById("starsCancel").textContent="Done";document.querySelector(".fl-bubble").textContent="Thank you, friend! "+RODS[i][0]+" is yours now.";if(navigator.vibrate)navigator.vibrate([80,50,140]);renderGear("rods");},900);});
+document.getElementById("starsPay").addEventListener("click",function(){var i=_starsRod,pay=this;if(i<0)return;if(_starsDone){eqRod=i;document.getElementById("starsModal").style.display="none";renderGear("rods");updateScene();document.querySelector(".fl-bubble").textContent=RODS[i][0]+" equipped. Thank you, friend!";return;}pay.disabled=true;pay.style.opacity=".65";pay.textContent="Processing payment...";pay.disabled=true;pay.style.opacity=".65";pay.textContent="Processing payment...";
+ftPost('/api/stars/invoice',{initData:ftInitData(),rodIdx:i},function(res){
+ if(!res||!res.ok||!res.url){pay.disabled=false;pay.style.opacity="1";pay.textContent="Pay · "+RODSTARS[i]+" ★";document.getElementById("starsNote").textContent="Stars payment belum aktif — butuh server dengan BOT_TOKEN. Deploy dulu ya, friend!";return;}
+ if(FT_TG&&FT_TG.openInvoice){
+  FT_TG.openInvoice(res.url);
+  var polls=0;var iv=setInterval(function(){polls++;
+   ftPost('/api/auth',{initData:ftInitData()},function(s){
+    if(s&&s.state&&s.state.rodOwn&&s.state.rodOwn[i]){clearInterval(iv);rodOwn[i]=1;_starsDone=true;pay.disabled=false;pay.style.opacity="1";pay.textContent="Equip now";document.getElementById("starsPrice").textContent="✓ Payment successful";document.getElementById("starsNote").textContent=RODS[i][0]+" is yours now. Otto thanks you, friend!";document.getElementById("starsCancel").textContent="Done";document.querySelector(".fl-bubble").textContent="Thank you, friend! "+RODS[i][0]+" is yours now.";if(navigator.vibrate)navigator.vibrate([80,50,140]);renderGear("rods");}
+    else if(polls>45){clearInterval(iv);pay.disabled=false;pay.style.opacity="1";pay.textContent="Pay · "+RODSTARS[i]+" ★";document.getElementById("starsNote").textContent="Payment not confirmed yet — coba lagi atau tunggu sebentar, friend.";}
+   });
+  },2000);
+ }else{pay.disabled=false;pay.style.opacity="1";pay.textContent="Pay · "+RODSTARS[i]+" ★";document.getElementById("starsNote").textContent="Buka mini app ini lewat Telegram untuk bayar dengan Stars.";}
+});});
 function renderGear(mode){
 var list=document.getElementById("gList");var sc=list.scrollTop;list.innerHTML="";
 if(mode==="rods"){RODS.forEach(function(r,i){
@@ -1137,4 +1149,58 @@ function ftCastResult(win){
 setInterval(ftSaveState,12000);
 window.addEventListener('pagehide',function(){try{if(FT_ME&&navigator.sendBeacon)navigator.sendBeacon(FT_API+'/api/state/save',new Blob([JSON.stringify({initData:ftInitData(),state:ftSnapState()})],{type:'application/json'}));}catch(e){}});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')ftSaveState();});
+</script><script>
+/* ===== FishTON v3: rich profile screen ===== */
+(function(){
+  var host=document.getElementById('profToggles');
+  if(!host||document.getElementById('profStats'))return;
+  var div=document.createElement('div');
+  div.id='profStats';
+  div.innerHTML='<div style="margin-top:14px;background:linear-gradient(135deg,rgba(255,207,40,.14),rgba(255,255,255,.05));border:1.5px solid rgba(255,207,40,.45);border-radius:16px;padding:14px;text-align:left">'+
+   '<div style="font-weight:900;font-size:14px;color:#ffe696;letter-spacing:1px">📊 FISHING STATS</div>'+
+   '<div id="pfGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"></div>'+
+   '<div id="pfPity" style="margin-top:10px"></div></div>'+
+   '<div style="margin-top:10px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.16);border-radius:16px;padding:14px;text-align:left">'+
+   '<div style="font-weight:900;font-size:14px;color:#ffe696;letter-spacing:1px">📖 COLLECTION</div>'+
+   '<div id="pfBook" style="margin-top:8px"></div></div>'+
+   '<div style="margin-top:10px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.16);border-radius:16px;padding:14px;text-align:left">'+
+   '<div style="font-weight:900;font-size:14px;color:#ffe696;letter-spacing:1px">🤝 CREW</div>'+
+   '<div id="pfCrew" style="margin-top:8px"></div>'+
+   '<button id="pfRef" style="width:100%;margin-top:10px;padding:11px;border:none;border-radius:12px;background:rgba(255,207,40,.16);border:1.5px solid rgba(255,207,40,.7);color:#ffe696;font-weight:900;font-size:13px">📋 COPY MY REFERRAL LINK</button></div>';
+  host.parentNode.insertBefore(div, host);
+
+  document.getElementById('pfRef').addEventListener('click',function(){
+    var url='https://t.me/'+(FT_ME&&FT_ME.botUsername?FT_ME.botUsername:'YourBot')+'?startapp='+(FT_ME?FT_ME.refCode:'');
+    var b=this;
+    var ok=function(){b.textContent='✓ COPIED!';setTimeout(function(){b.textContent='📋 COPY MY REFERRAL LINK';},2000);};
+    if(FT_TG&&FT_TG.openTelegramLink){FT_TG.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent('🎣 Fishing with me on FishTON — join here:'));ok();}
+    else if(navigator.clipboard){navigator.clipboard.writeText(url);ok();}
+  });
+})();
+
+function ftRank(lv){return lv>=90?'👑 Legend Angler':lv>=70?'🦈 Shark Tamer':lv>=50?'⚔ Master Fisher':lv>=30?'🎯 Pro Angler':lv>=15?'🎣 Skilled Fisher':'🐟 Rookie';}
+function ftRenderProfile(){
+  try{
+    var st=(window.FT_ME&&FT_ME.state)||{};
+    var casts=st.casts||0, catches=st.catches||0, best=st.bestFish||0;
+    var rate=casts?Math.round((casts-((st.pityCount||0)))/casts*100):0;
+    var caught=Object.keys(bookCaught||{}).length;
+    var bestName='';
+    try{for(var i=0;i<FISH.length;i++)if(FISH[i][2]===best)bestName=FISH[i][0]+' · ';}catch(e){}
+    var g=document.getElementById('pfGrid');
+    g.innerHTML=[['🎣 Casts',casts.toLocaleString('en-US')],['🐟 Fish caught',catches.toLocaleString('en-US')],
+     ['🏆 Best catch',best?(bestName+best.toLocaleString('en-US')+' FISH'):'—'],['📈 Catch rate',casts?(Math.round(catches/Math.max(1,casts)*1000)/10+'%'):'—'],
+     ['💰 Balance',qBalance.toLocaleString('en-US')+' FISH'],['⚓ Level',playerLv+' · '+ftRank(playerLv)]]
+     .map(function(r){return '<div style="background:rgba(255,255,255,.07);border-radius:12px;padding:9px 11px"><div style="font-size:11px;font-weight:800;color:#9db8cc">'+r[0]+'</div><div style="font-size:14px;font-weight:900;color:#fff;margin-top:2px">'+r[1]+'</div></div>';}).join('');
+    document.getElementById('pfPity').innerHTML='<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#c8dce8"><span>🍀 Pity meter (Rare guarantee)</span><span>'+(st.pityCount||0)+'/50</span></div><div style="margin-top:5px;height:9px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden"><div style="width:'+Math.min(100,(st.pityCount||0)*2)+'%;height:100%;background:linear-gradient(90deg,#ff7a1a,#ffcf28)"></div></div>';
+    document.getElementById('pfBook').innerHTML='<div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:10px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden"><div style="width:'+Math.min(100,caught)+'%;height:100%;background:linear-gradient(90deg,#2fbf71,#7be495)"></div></div><div style="font-weight:900;font-size:13px;color:#7be495">'+caught+' / 100</div></div><div style="font-size:12px;font-weight:800;color:#9db8cc;margin-top:6px">Rods owned: '+rodOwn.filter(function(v){return v;}).length+'/10 · Boats owned: '+boatOwn.filter(function(v){return v;}).length+'/8</div>';
+    var inv=(window.FT_ME&&FT_ME.user&&FT_ME.user.invited)||0;
+    var nextMs=[5,10,25,50,100].filter(function(m){return m>inv;})[0];
+    document.getElementById('pfCrew').innerHTML='<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:#c8dce8"><span>👥 Friends invited</span><span style="color:#fff">'+inv+'</span></div>'+(nextMs?'<div style="font-size:12px;font-weight:800;color:#9db8cc;margin-top:4px">Next milestone: '+nextMs+' friends · bonus '+(nextMs*1000).toLocaleString('en-US')+' FISH</div>':'<div style="font-size:12px;font-weight:900;color:#7be495;margin-top:4px">🎉 ALL MILESTONES DONE!</div>');
+  }catch(e){console.warn('ftRenderProfile',e);}
+}
+(function(){
+  var b=document.getElementById('profBtn');
+  if(b)b.addEventListener('click',function(){setTimeout(ftRenderProfile,80);});
+})();
 </script></body></html>
