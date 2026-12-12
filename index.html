@@ -1254,4 +1254,28 @@ function ftRenderProfile(){
     if(e.target.id==='mpBoard'){hide();show('sBoard');ftLoadBoard();}
   });
 })();
+</script><script>
+/* ===== FishTON v5: iOS safe-area (Telegram header overlap fix) ===== */
+(function(){
+  var st=document.createElement('style');
+  st.textContent='.fl-scr{padding-top:calc(14px + var(--ft-safe-top,0px)) !important}';
+  document.head.appendChild(st);
+  function apply(){
+    try{
+      var wa=window.Telegram&&Telegram.WebApp; if(!wa)return;
+      var top=0;
+      if(wa.contentSafeAreaInset&&wa.contentSafeAreaInset.top)top=wa.contentSafeAreaInset.top;
+      document.documentElement.style.setProperty('--ft-safe-top', top+'px');
+    }catch(e){}
+  }
+  apply();
+  try{
+    var wa=window.Telegram&&Telegram.WebApp;
+    if(wa&&wa.onEvent){
+      wa.onEvent('contentSafeAreaChanged',apply);
+      wa.onEvent('viewportChanged',apply);
+    }
+  }catch(e){}
+  document.addEventListener('DOMContentLoaded',apply);
+})();
 </script></body></html>
