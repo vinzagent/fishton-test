@@ -1,6 +1,6 @@
 // FishTON backend v2 — leaderboard + referral + full persistence + server-authoritative casting
 // Run: BOT_TOKEN=123:ABC BOT_USERNAME=YourBot node server.js  (PORT default 3000)
-const http = require('http'), crypto = require('crypto'), fs = require('fs'), path = require('path');
+const http = require('http'), crypto = require('crypto'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const BOT_USERNAME = process.env.BOT_USERNAME || 'YourBot';
@@ -121,10 +121,18 @@ const server = http.createServer((req, res) => {
     if (!f.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end(); }
     if (fs.existsSync(f) && fs.statSync(f).isFile()) {
       const ext = path.extname(f);
-      res.writeHead(200, {
-        'Content-Type': { '.html': 'text/html', '.webp': 'image/webp', '.js': 'text/javascript' }[ext] || 'application/octet-stream',
-        'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400',
-      });
+      const type = { '.html': 'text/html', '.webp': 'image/webp', '.js': 'text/javascript' }[ext] || 'application/octet-stream';
+      const cache = ext === '.html' ? 'no-cache' : 'public, max-age=86400';
+      if (ext === '.html' || ext === '.js') {
+        const raw = fs.readFileSync(f);
+        zlib.gzip(raw, (err, buf) => {
+          if (err) { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': cache }); return res.end(raw); }
+          res.writeHead(200, { 'Content-Type': type, 'Cache-Control': cache, 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding' });
+          res.end(buf);
+        });
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': cache });
       return fs.createReadStream(f).pipe(res);
     }
     res.writeHead(404); return res.end('Not found');
