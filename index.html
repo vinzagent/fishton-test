@@ -1264,7 +1264,7 @@ function ftRenderProfile(){
 /* ===== FishTON v5: iOS safe-area (Telegram header overlap fix) ===== */
 (function(){
   var st=document.createElement('style');
-  st.textContent='.fl-scr{padding-top:calc(14px + var(--ft-safe-top,0px)) !important}';
+  st.textContent='.fl-scr{padding-top:calc(14px + var(--ft-safe-top,0px)) !important}.fl-nav{padding-bottom:calc(11px + env(safe-area-inset-bottom,0px) + 6px) !important;margin-bottom:0 !important}';
   document.head.appendChild(st);
   function apply(){
     try{
