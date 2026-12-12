@@ -1,21 +1,32 @@
-// FishTON backend — leaderboard + referral (no deps, Node 18+)
+// FishTON backend v2 — leaderboard + referral + full persistence + server-authoritative casting
 // Run: BOT_TOKEN=123:ABC BOT_USERNAME=YourBot node server.js  (PORT default 3000)
 const http = require('http'), crypto = require('crypto'), fs = require('fs'), path = require('path');
 
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const BOT_USERNAME = process.env.BOT_USERNAME || 'YourBot';
 const PORT = process.env.PORT || 3000;
-const REF_BONUS = 5000;            // FISH for referrer per friend
-const JOIN_BONUS = 1000;           // FISH for new referred user
+const REF_BONUS = 5000;
+const JOIN_BONUS = 1000;
 const MILESTONES = [5, 10, 25, 50, 100];
+const CAST_COOLDOWN_MS = 2500;   // bite wait is >=2s client-side
 const DB_FILE = path.join(__dirname, 'db.json');
 const PUBLIC_DIR = __dirname;
+
+// ---- game constants (ported 1:1 from client) ----
+const FISH = [['Lake Trout','Common',50],['Golden Koi','Rare',300],['Rainbow Trout','Uncommon',120],['Catfish','Common',60],['Sturgeon','Epic',900]];
+const FISH_W = [42, 8, 24, 18, 3];
+const LUCK_UP = {0:2, 3:2, 2:1, 1:4, 4:4};
+const RODSTATS = [[2.5,1,30,3.0,13],[3.5,2,28,2.8,14],[4.5,3,26,2.6,15],[5.5,4,24,2.4,16],[6.5,5,22,2.2,17],[7.5,6,20,2.0,18],[8.5,7,18,1.8,19],[9.5,8,15,1.6,20],[10,10,12,1.4,21],[10.5,12,10,1.2,22]];
+const BAITS = [{luck:1,zonk:0},{luck:3,zonk:3},{luck:5,zonk:8}];
+const BAIT_CASTS = [10, 10, 5];
+const xpNeedFor = lv => lv * lv * 100;
+const energyMax = lv => 50 + Math.floor(lv / 10) * 5;
 
 let db = { users: {} };
 try { db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch (e) {}
 function save() { fs.writeFileSync(DB_FILE, JSON.stringify(db)); }
 
-// --- Telegram initData validation (spec: https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app) ---
+// ---- Telegram initData validation ----
 function validateInitData(initData) {
   if (!BOT_TOKEN) {
     const data = parseInitData(initData);
@@ -41,11 +52,58 @@ function parseInitData(initData) {
   return { user, start_param: params.get('start_param') || '' };
 }
 
+function defaultState() {
+  return {
+    fish: 0, xp: 0, lv: 1,
+    energy: 50, nextEnergyAt: 0, energyAdsLeft: 10,
+    rodLv: Array(10).fill(1), boatLv: Array(8).fill(1),
+    rodOwn: [1,0,0,0,0,0,0,0,0,0], boatOwn: [1,0,0,0,0,0,0,0],
+    activeBait: -1, baitLeft: 0, baitStock: [12, 3, 1],
+    bookCaught: {}, pityCount: 0, casts: 0, pending: null, ts: 0,
+  };
+}
+function sanitizeState(st) {
+  const d = defaultState();
+  const num = (v, lo, hi, def) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, Math.round(+v))) : def);
+  st.fish = num(st.fish, 0, 9999999999, 0);
+  st.xp = num(st.xp, 0, 1e9, 0);
+  st.lv = num(st.lv, 1, 100, 1);
+  st.energy = num(st.energy, 0, energyMax(st.lv), 50);
+  st.energyAdsLeft = num(st.energyAdsLeft, 0, 10, 10);
+  ['rodLv','boatLv','rodOwn','boatOwn','baitStock'].forEach(k => {
+    if (!Array.isArray(st[k])) st[k] = d[k];
+    st[k] = st[k].slice(0, d[k].length).map(v => num(v, 0, k === 'baitStock' ? 999 : 10, d[k][st[k].indexOf(v)] ?? 1));
+  });
+  st.activeBait = num(st.activeBait, -1, 2, -1);
+  st.baitLeft = num(st.baitLeft, 0, 99, 0);
+  st.pityCount = num(st.pityCount, 0, 50, 0);
+  st.casts = num(st.casts, 0, 1e7, 0);
+  // anti-cheat bound: 1 cast can yield at most 100,000,000 FISH (Megalodon sell price)
+  const fishCap = st.casts * 1e8 + 5e7;
+  if (st.fish > fishCap) st.fish = Math.round(fishCap);
+  st.nextEnergyAt = num(st.nextEnergyAt, 0, Date.now() + 864e5, 0);
+  if (st.bookCaught && typeof st.bookCaught === 'object') {
+    const keys = Object.keys(st.bookCaught).filter(k => /^\d{1,3}$/.test(k) && +k >= 1 && +k <= 100).slice(0, 100);
+    st.bookCaught = {}; keys.forEach(k => st.bookCaught[k] = 1);
+  } else st.bookCaught = {};
+  st.pending = null;
+  st.ts = Date.now();
+  return st;
+}
 function userSummary(u) {
-  return { id: u.id, name: u.name, username: u.username, fish: u.fish, level: u.level, invited: u.invited.length };
+  return { id: u.id, name: u.name, username: u.username, fish: u.state ? u.state.fish : u.fish || 0, level: u.state ? u.state.lv : u.level || 1, invited: u.invited.length };
 }
 
-const server = http.createServer(async (req, res) => {
+function regenEnergy(st) {
+  const mx = energyMax(st.lv);
+  if (st.energy >= mx) { st.nextEnergyAt = Date.now() + 60000; return; }
+  if (st.nextEnergyAt && Date.now() >= st.nextEnergyAt) {
+    st.energy = Math.min(mx, st.energy + 1);
+    st.nextEnergyAt = Date.now() + 60000;
+  }
+}
+
+const server = http.createServer((req, res) => {
   const cors = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type',
@@ -54,7 +112,6 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', ...cors }); res.end(JSON.stringify(obj)); };
 
-  // static files (serve the mini app from same origin in prod)
   if (req.method === 'GET' && !req.url.startsWith('/api/')) {
     let f = req.url === '/' ? '/index.html' : req.url.split('?')[0];
     f = path.join(PUBLIC_DIR, path.normalize(f).replace(/^(\.\.[/\\])+/, ''));
@@ -81,28 +138,119 @@ const server = http.createServer(async (req, res) => {
       let me = db.users[id];
       const isNew = !me;
       if (!me) {
-        me = db.users[id] = {
-          id, name: [u.first_name, u.last_name].filter(Boolean).join(' ') || 'Angler',
-          username: u.username || '', fish: 0, level: 1, invited: [], refBy: null,
-          created: Date.now(),
-        };
+        me = db.users[id] = { id, name: [u.first_name, u.last_name].filter(Boolean).join(' ') || 'Angler', username: u.username || '', invited: [], refBy: null, created: Date.now(), state: defaultState() };
       }
       me.name = [u.first_name, u.last_name].filter(Boolean).join(' ') || me.name;
       me.username = u.username || me.username;
+      if (!me.state) me.state = defaultState();
 
       let joinBonus = 0;
       const startRef = b.ref || v.data.start_param || '';
       if (isNew && startRef && db.users[startRef] && startRef !== id && !me.refBy) {
         me.refBy = startRef;
-        me.fish += JOIN_BONUS; joinBonus = JOIN_BONUS;
+        me.state.fish += JOIN_BONUS; joinBonus = JOIN_BONUS;
         db.users[startRef].invited.push(id);
-        db.users[startRef].fish += REF_BONUS;
+        db.users[startRef].state.fish += REF_BONUS;
         const n = db.users[startRef].invited.length;
-        if (MILESTONES.includes(n)) db.users[startRef].fish += n * 1000; // milestone bonus
+        if (MILESTONES.includes(n)) db.users[startRef].state.fish += n * 1000;
         save();
       }
+      regenEnergy(me.state);
       save();
-      return send(200, { user: userSummary(me), joinBonus, refCode: id, botUsername: BOT_USERNAME, isNew });
+      return send(200, { user: userSummary(me), state: me.state, joinBonus, refCode: id, botUsername: BOT_USERNAME, isNew });
+    }
+
+    if (req.url === '/api/state/save' && req.method === 'POST') {
+      const v = validateInitData(b.initData || '');
+      if (!v.ok) return send(401, { error: 'bad initData signature' });
+      const u = v.data && v.data.user; if (!u) return send(400, {});
+      const me = db.users[String(u.id)]; if (!me) return send(404, { error: 'auth first' });
+      if (b.state && typeof b.state === 'object' && Object.keys(b.state).length <= 60) {
+        const keepPending = me.state.pending;
+        me.state = sanitizeState({ ...me.state, ...b.state });
+        me.state.pending = keepPending; // never wipe an in-flight cast
+      }
+      regenEnergy(me.state);
+      save();
+      return send(200, { ok: true, state: me.state });
+    }
+
+    if (req.url === '/api/cast' && req.method === 'POST') {
+      const v = validateInitData(b.initData || '');
+      if (!v.ok) return send(401, { error: 'bad initData signature' });
+      const u = v.data && v.data.user; if (!u) return send(400, {});
+      const me = db.users[String(u.id)]; if (!me) return send(404, { error: 'auth first' });
+      const st = me.state;
+      const now = Date.now();
+      if (st.pending && now - st.pending.at < 120000 && now - st.pending.at < CAST_COOLDOWN_MS) return send(429, { error: 'too fast' });
+      if (!st.pending && now - (st.lastCastAt || 0) < CAST_COOLDOWN_MS) return send(429, { error: 'cooldown' });
+      regenEnergy(st);
+      const eqRod = Math.min(9, Math.max(0, Math.round(+b.eqRod || 0)));
+      const eqBoat = Math.min(7, Math.max(0, Math.round(+b.eqBoat || 0)));
+      const activeBait = Math.min(2, Math.max(-1, Math.round(+b.activeBait !== undefined ? +b.activeBait : st.activeBait)));
+      if (!st.rodOwn[eqRod]) return send(400, { error: 'rod not owned' });
+      if (!st.boatOwn[eqBoat]) return send(400, { error: 'boat not owned' });
+      if (activeBait >= 0 && st.baitStock[activeBait] <= 0) return send(400, { error: 'no bait' });
+      if (st.energy <= 0) return send(400, { error: 'no energy' });
+
+      st.energy--;
+      if (activeBait >= 0) { st.baitStock[activeBait]--; st.baitLeft = Math.min(st.baitLeft + 1, BAIT_CASTS[activeBait]); }
+      st.lastCastAt = now; st.casts++;
+      const pityArmed = st.pityCount >= 50;
+
+      // server-side roll (ported from client pickFish + hidden zonk)
+      let zonk = false, fishIdx = -1, luckUp = false;
+      const _zonkChance = Math.max(8, RODSTATS[eqRod][2] - (st.rodLv[eqRod] - 1) * 0.5 - (activeBait >= 0 ? BAITS[activeBait].zonk : 0));
+      if (!pityArmed && Math.random() * 100 < _zonkChance) zonk = true;
+      else {
+        if (pityArmed) { fishIdx = Math.random() < 0.75 ? 1 : 4; }
+        else {
+          const tot = FISH_W.reduce((a, c) => a + c, 0);
+          let r = Math.random() * tot, idx = 0;
+          for (let i = 0; i < FISH.length; i++) { r -= FISH_W[i]; if (r <= 0) { idx = i; break; } }
+          const luck = Math.min(15, RODSTATS[eqRod][1] + (st.rodLv[eqRod] - 1) * 0.33) + Math.min(2, (st.boatLv[eqBoat] - 1) * 0.2) + (activeBait >= 0 ? BAITS[activeBait].luck : 0);
+          if (Math.random() * 100 < luck) { const up = LUCK_UP[idx]; if (up !== idx) { idx = up; luckUp = true; } }
+          fishIdx = idx;
+        }
+      }
+      st.pending = { at: now, zonk, fishIdx, luckUp, pityArmed, eqRod, eqBoat, activeBait };
+      save();
+      return send(200, { ok: true, pityArmed, energy: st.energy, baitStock: st.baitStock, baitLeft: st.baitLeft, activeBait, casts: st.casts,
+        roll: { zonk, luckUp, pityArmed, fish: fishIdx >= 0 ? { name: FISH[fishIdx][0], tier: FISH[fishIdx][1], value: FISH[fishIdx][2] } : null } });
+    }
+
+    if (req.url === '/api/cast/result' && req.method === 'POST') {
+      const v = validateInitData(b.initData || '');
+      if (!v.ok) return send(401, { error: 'bad initData signature' });
+      const u = v.data && v.data.user; if (!u) return send(400, {});
+      const me = db.users[String(u.id)]; if (!me) return send(404, {});
+      const st = me.state;
+      const win = !!b.win;
+      const p = st.pending;
+      st.pending = null;
+      let out = { ok: true, fishValue: 0, xp: 0, lvUp: false, lv: st.lv, fish: null, zonk: false, luckUp: false, pityCount: st.pityCount, fishBalance: st.fish, bookCaught: st.bookCaught };
+      if (win && p) {
+        if (p.zonk) {
+          st.fish += 5; st.pityCount = Math.min(50, st.pityCount + 1);
+          out.zonk = true;
+        } else if (p.fishIdx >= 0) {
+          const f = FISH[p.fishIdx];
+          const xp = Math.round(f[2] / 5);
+          st.fish += f[2]; st.xp += xp;
+          while (st.xp >= xpNeedFor(st.lv) && st.lv < 100) { st.xp -= xpNeedFor(st.lv); st.lv++; out.lvUp = true; }
+          st.bookCaught = st.bookCaught || {};
+          out.fish = { idx: p.fishIdx, name: f[0], tier: f[1], value: f[2] };
+          out.xp = xp; out.fishValue = f[2]; out.luckUp = p.luckUp;
+          out.fishId = p.fishIdx + 1; // book numbering = lake fish idx+1 range 1..5 area
+          st.pityCount = (f[1] === 'Rare' || f[1] === 'Epic') ? 0 : Math.min(50, st.pityCount + 1);
+        }
+      } else if (!win) {
+        st.pityCount = Math.min(50, st.pityCount + 1);
+      }
+      out.pityCount = st.pityCount; out.fishBalance = st.fish; out.lv = st.lv; out.xp = st.xp;
+      out.bookCaught = st.bookCaught; out.energy = st.energy;
+      save();
+      return send(200, out);
     }
 
     if (req.url === '/api/sync' && req.method === 'POST') {
@@ -110,18 +258,17 @@ const server = http.createServer(async (req, res) => {
       if (!v.ok) return send(401, { error: 'bad initData signature' });
       const u = v.data && v.data.user; if (!u) return send(400, {});
       const me = db.users[String(u.id)]; if (!me) return send(404, { error: 'auth first' });
-      if (Number.isFinite(+b.fish)) me.fish = Math.max(me.fish, Math.round(+b.fish));
-      if (Number.isFinite(+b.level)) me.level = Math.max(me.level, Math.round(+b.level));
+      regenEnergy(me.state);
       save();
       return send(200, { user: userSummary(me) });
     }
 
     if (req.url === '/api/leaderboard' && req.method === 'GET') {
-      const top = Object.values(db.users).sort((a, b2) => b2.fish - a.fish || b2.level - a.level).slice(0, 50);
+      const top = Object.values(db.users).sort((a, b2) => (b2.state ? b2.state.fish : b2.fish) - (a.state ? a.state.fish : a.fish)).slice(0, 50);
       return send(200, { board: top.map(userSummary) });
     }
 
     send(404, { error: 'not found' });
   });
 });
-server.listen(PORT, () => console.log(`FishTON backend on :${PORT} (bot=@${BOT_USERNAME}${BOT_TOKEN ? '' : ', DEV MODE: initData NOT validated — set BOT_TOKEN in prod!'})`));
+server.listen(PORT, () => console.log(`FishTON backend v2 on :${PORT} (bot=@${BOT_USERNAME}${BOT_TOKEN ? '' : ', DEV MODE: initData NOT validated — set BOT_TOKEN in prod!'})`));
