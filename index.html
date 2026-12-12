@@ -756,11 +756,11 @@ setTimeout(function(){
 bob.textContent="❗";setTimeout(function(){bob.style.display="none";},900);if(navigator.vibrate)navigator.vibrate([120,60,120]);
 msg.textContent="FISH ON! Hold the marker in the gold zone!";
 rw.style.display="block";
-var rs=RODSTATS[eqRod];var zoneW=rs[4],zoneL=40+Math.random()*(55-zoneW),pos=0,hold=0,timeLeft=30,last=Date.now(),done=false;
+var rs=RODSTATS[eqRod];var zoneW=rs[4],zoneL=40+Math.random()*(55-zoneW),pos=35,hold=0,timeLeft=30,last=Date.now(),done=false;
 var zone=document.getElementById("zone");zone.style.left=zoneL+"%";zone.style.width=zoneW+"%";
 var marker=document.getElementById("marker"),hb=document.getElementById("holdBar"),tm=document.getElementById("fishTimer");
 var btn=document.getElementById("reelBtn");
-btn.onclick=function(){pos=Math.min(100,pos+rs[0]);};
+btn.onclick=function(){pos=Math.min(100,pos+8+rs[0]*1.6);};
 function end(win){
 if(done)return;done=true;ftCastResult(win);rw.style.display="none";close.style.display="block";var _cw=document.getElementById("clockWrap");if(_cw)_cw.style.display="none";
 if(win){var _zonkChance=Math.max(8,(RODSTATS[eqRod][2]||30)-(rodLv[eqRod]-1)*0.5-baitZonkCut()); /* hidden junk chance: rod tier + upgrade -0.5/lv + bait cut, floor 8% - never shown to player (Kevin 2026-12-12) */
@@ -773,9 +773,9 @@ else{pityCount=_castRes&&_castRes.pityCount!==undefined?_castRes.pityCount:Math.
 }
 var iv=setInterval(function(){
 var now=Date.now(),dt=(now-last)/1000;last=now;
-pos=Math.max(0,pos-9*dt);timeLeft-=dt;
+pos=Math.max(0,pos-6.5*dt);timeLeft-=dt;
 marker.style.left="calc("+pos+"% - 5px)";
-if(pos>=zoneL&&pos<=zoneL+zoneW){hold+=dt;}else{hold=Math.max(0,hold-dt*0.7);}
+if(pos>=zoneL&&pos<=zoneL+zoneW){hold+=dt;}else{hold=Math.max(0,hold-dt*0.35);}
 hb.style.width=Math.min(100,hold/rs[3]*100)+"%";
 tm.textContent="Hold "+hold.toFixed(1)+"/"+rs[3].toFixed(1)+"s · "+RODS[eqRod][0]+" · "+BOATS[eqBoat][0];
 var _cr=document.getElementById("clockRing"),_ch=document.getElementById("clockHand"),_ct=document.getElementById("clockTxt");
@@ -784,7 +784,7 @@ _ch.setAttribute("transform","rotate("+((1-_f)*360).toFixed(1)+" 37 37)");
 _ct.textContent=Math.floor(Math.ceil(timeLeft)/60)+":"+("0"+(Math.ceil(timeLeft)%60)).slice(-2);}
 if(pos>=100){clearInterval(iv);end(false);}
 if(hold>=rs[3]){clearInterval(iv);end(true);}
-if(timeLeft<=0){clearInterval(iv);end(false);}
+if(timeLeft<=0){clearInterval(iv);end(true);var _b=document.querySelector(".fl-bubble");if(_b)_b.textContent="Barely landed it, friend! Otto is impressed.";}
 },50);
 },wait);
 close.onclick=function(){ov.style.display="none";};
