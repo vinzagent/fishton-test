@@ -1436,22 +1436,24 @@ function ftRenderProfile(){
     try{
       var msg='',icon='🎁',title='CHEST OPENED';
       var pick=function(a){return a[Math.floor(Math.random()*a.length)];};
+      var f2='#ffcf28';
       var ROD_PRICE=[0,2000,5000,12000,25000,50000,100000,200000,400000,1000000];
       var ROD_NAME=["Bamboo Rod","Wooden Rod","Fiberglass Rod","Carbon Rod","Pro Carbon Rod","Titanium Rod","Golden Rod","Diamond Rod","TON Rod","Legendary Rod"];
       function ftRollRod(weights){var tot=0;weights.forEach(function(w){tot+=w.w;});var r=Math.random()*tot,acc=0;for(var i=0;i<weights.length;i++){acc+=weights[i].w;if(r<acc)return weights[i];}return weights[weights.length-1];}
       function ftGiveRod(rodIdx,comp){
-        if(rodOwn[rodIdx]){qBalance+=comp;return {msg:'🎣 '+ROD_NAME[rodIdx]+' — already owned → 🪙 +'+comp.toLocaleString('en-US')+' FISH compensation!'};}
+        var rc=['','#8a97a5','#2fbf71','#2fbf71','#2e9bff','#2e9bff','#f5b301','#9b4dff','#c2185b','#c2185b'][rodIdx]||'#ffcf28';
+        if(rodOwn[rodIdx]){qBalance+=comp;return {msg:'🎣 '+ROD_NAME[rodIdx]+' — already owned → 🪙 +'+comp.toLocaleString('en-US')+' FISH compensation!',color:rc};}
         rodOwn[rodIdx]=1;
-        return {msg:'🎣 NEW ROD UNLOCKED: '+ROD_NAME[rodIdx]+'! Check your Gear Shop.'};
+        return {msg:'🎣 NEW ROD UNLOCKED: '+ROD_NAME[rodIdx]+'! Check your Gear Shop.',color:rc};
       }
       if(win===2){ // ROD CHEST · MAX A → D..A+ (Wooden always → 500 comp)
         var w2=[{i:1,w:0,comp:500},{i:2,w:45,comp:2000},{i:3,w:25,comp:5000},{i:4,w:15,comp:12000},{i:5,w:8,comp:25000},{i:6,w:5,comp:100000},{i:7,w:2,comp:200000}];
         var d2=ftRollRod(w2),res2=ftGiveRod(d2.i,d2.comp);
-        msg=res2.msg;icon='🧰';title='ROD CHEST · MAX A';
+        msg=res2.msg;icon='🧰';title='ROD CHEST · MAX A';f2=res2.color;
       } else if(win===5){ // RARE CHEST A+–S → B..A+
         var w5=[{i:4,w:15,comp:12000},{i:5,w:35,comp:25000},{i:6,w:30,comp:100000},{i:7,w:20,comp:200000}];
         var d5=ftRollRod(w5),res5=ftGiveRod(d5.i,d5.comp);
-        msg=res5.msg;icon='👑';title='RARE CHEST · A+–S';
+        msg=res5.msg;icon='👑';title='RARE CHEST · A+–S';f2=res5.color;
       } else if(win===3){ qBalance+=50; msg='🪙 +50 POINTS added to your balance!'; icon='🔵'; title='POINTS'; }
       else if(win===7){ qBalance+=150; msg='🪙 +150 POINTS added to your balance!'; icon='🟠'; title='POINTS'; }
       else if(win===8){ qBalance+=500; msg='🪙 +500 POINTS added to your balance!'; icon='🟡'; title='POINTS'; }
@@ -1466,8 +1468,23 @@ function ftRenderProfile(){
       if(window.ftSaveState)ftSaveState();
       if(navigator.vibrate)navigator.vibrate([90,60,160]);
       var ov=document.createElement('div');ov.className='ft-chestov';ov.id='ftChestOv';
-      ov.innerHTML='<div class="ft-chestbox"><div class="ft-chestic">'+icon+'</div><div class="ft-chesttitle">'+title+'</div><div class="ft-chestreward">'+msg+'</div><button class="ft-chestok">CLAIM ✓</button></div>';
+      ov.innerHTML='<div class="ft-chestbox"><div class="ft-chestic">'+icon+'</div><div class="ft-chesttitle">'+title+'</div><div id="ftChestStage" style="min-height:52px;display:flex;align-items:center;justify-content:center"><span style="font-weight:800;font-size:13px;color:#9db8cc;letter-spacing:1px">OPENING<span class="ft-dots">...</span></span></div><button class="ft-chestok" style="display:none">CLAIM ✓</button></div>';
       document.body.appendChild(ov);
+      var stDots=0;var dotIv=setInterval(function(){stDots=(stDots+1)%4;var d=ov.querySelector('.ft-dots');if(d)d.textContent='.'.repeat(stDots+1);},300);
+      setTimeout(function(){
+        clearInterval(dotIv);
+        var stage=document.getElementById('ftChestStage');
+        stage.innerHTML='<div class="ft-chestreward" style="animation:ftChestBurst .45s cubic-bezier(.2,1.6,.4,1) both">'+msg+'</div>';
+        var box=ov.querySelector('.ft-chestbox');
+        box.style.animation='ftChestBurst .45s ease both';
+        box.style.borderColor=f2;
+        var ic=ov.querySelector('.ft-chestic');ic.style.animationDuration='1s';
+        if(navigator.vibrate)navigator.vibrate([120,60,200]);
+        var n=16;var conf='';
+        for(var ci=0;ci<n;ci++){var cc=['#ffcf28','#2e9bff','#9b4dff','#7be495'][ci%4];conf+='<span class="ft-confetti" style="left:'+(4+Math.random()*92)+'%;background:'+cc+';animation-delay:'+(Math.random()*.5)+'s"></span>';}
+        box.insertAdjacentHTML('beforeend','<div style="position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:22px">'+conf+'</div>');
+        ov.querySelector('.ft-chestok').style.display='block';
+      },1600);
       ov.querySelector('.ft-chestok').addEventListener('click',function(){ov.remove();});
       ov.addEventListener('click',function(e){if(e.target===ov)ov.remove();});
     }catch(e){console.warn('ftGrantSpin',e);}
