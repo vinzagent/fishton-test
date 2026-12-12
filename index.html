@@ -1082,10 +1082,11 @@ function ftSnapState(){
   return { fish:qBalance, xp:playerXp, lv:playerLv, energy:energy, nextEnergyAt:nextEnergyAt, energyAdsLeft:energyAdsLeft,
     rodLv:rodLv.slice(), boatLv:boatLv.slice(), rodOwn:rodOwn.slice(), boatOwn:boatOwn.slice(),
     activeBait:activeBait, baitLeft:baitLeft, baitStock:BAITS.map(function(b){return b.stock;}),
-    bookCaught:bookCaught, pityCount:pityCount, eqRod:eqRod, eqBoat:eqBoat, onboarded:(window._ftOnboarded||0) };
+    bookCaught:bookCaught, pityCount:pityCount, eqRod:eqRod, eqBoat:eqBoat, onboarded:(window._ftOnboarded||0), name:fisherName };
 }
 function ftApplyState(st){
   try{
+    if(st.name&&st.name!==fisherName&&typeof applyName==='function'){applyName(st.name);}
     qBalance=Math.round(st.fish||0); playerXp=Math.round(st.xp||0); playerLv=Math.min(100,Math.max(1,Math.round(st.lv||1))); xpNeed=xpNeedFor(playerLv);
     energy=Math.max(0,Math.round(st.energy||0)); nextEnergyAt=st.nextEnergyAt||Date.now()+60000; energyAdsLeft=Math.max(0,Math.round(st.energyAdsLeft||10));
     if(Array.isArray(st.rodLv)&&st.rodLv.length===10)rodLv=st.rodLv.slice();
