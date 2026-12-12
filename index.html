@@ -1223,7 +1223,7 @@ function ftRenderProfile(){
    '<button id="mpBoard" style="flex:1;padding:12px;border:none;border-radius:13px;background:rgba(46,155,255,.16);border:1.5px solid rgba(46,155,255,.6);color:#7cc4ff;font-weight:900;font-size:13.5px">🏆 Board</button>'+
    '</div>'+
    '<button id="mpGear" style="width:100%;margin-top:10px;padding:12px;border:none;border-radius:13px;background:rgba(47,191,113,.16);border:1.5px solid rgba(47,191,113,.6);color:#7be495;font-weight:900;font-size:13.5px">🎣 GEAR SHOP — Rods · Boats · Bait</button>'+
-   '<div id="mpClose" style="text-align:center;padding:12px 0 0;font-weight:800;font-size:13px;color:#9db8cc">✕ Close</div>';
+   '<div id="mpHint" style="text-align:center;padding:12px 0 0;font-weight:800;font-size:12px;color:#7b93a6">Tap di luar buat tutup</div>';
   document.body.appendChild(s);
   var back=document.createElement('div');
   back.id='mpBack';
@@ -1256,7 +1256,7 @@ function ftRenderProfile(){
   var gear=document.getElementById('profBtn');
   if(gear)gear.addEventListener('click',function(e){e.stopImmediatePropagation();show2();},true);
   s.addEventListener('click',function(e){
-    if(e.target.id==='mpClose'||e.target===s)return hide();
+    if(e.target.id==='mpHint'||e.target===s)return hide();
     if(e.target.id==='mpFull'){hide();applyName(fisherName);show('sProfile');setTimeout(ftRenderProfile,80);}
     if(e.target.id==='mpBoard'){hide();show('sBoard');ftLoadBoard();}
     if(e.target.id==='mpGear'){hide();show('sGear');}
