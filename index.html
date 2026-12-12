@@ -1330,7 +1330,7 @@ function ftRenderProfile(){
     var bal=top.querySelector('.fl-bal');
     if(bal)top.insertBefore(chip,bal); else top.appendChild(chip);
     chip.querySelector('img').style.cssText='width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none';
-    var st2=document.createElement('style');st2.textContent='#sMain .fl-bal{white-space:nowrap;padding:8px 12px;font-size:15px}#sMain .fl-bal img.qcoin{width:20px;height:20px}';
+    var st2=document.createElement('style');st2.textContent='#sMain .fl-top{gap:7px}#sMain .fl-logo{font-size:24px;flex:none}#sMain .fl-bal{flex:1;min-width:0;overflow:hidden;padding:8px 10px;font-size:14px}#sMain .fl-bal .balVal{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;max-width:100%}#sMain .fl-bal img.qcoin{width:18px;height:18px;flex:none}';
     document.head.appendChild(st2);
     chip.addEventListener('click',function(){ if(window._ftMiniProf)window._ftMiniProf(); });
     window._ftUpdateChip=function(){var n=document.getElementById('ftChipName'),l=document.getElementById('ftChipLv');if(n)n.textContent=fisherName;if(l)l.textContent='Lv '+playerLv;};
