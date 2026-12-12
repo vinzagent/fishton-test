@@ -236,7 +236,7 @@ img.fcoin,img.qcoin{flex:none}
 <div class="fl-top"><div class="fl-logo">Fish<span>TON</span></div><button id="profBtn" style="margin-right:8px;width:38px;height:38px;border-radius:12px;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#fff;font-size:18px;cursor:pointer">⚙</button><div class="fl-bal"><img class="qcoin" src="img/fishcoin3.webp" alt=""> <span class="balVal">999,999,999</span> FISH</div></div>
 <div class="fl-scene" style="position:relative"><div id="placeName" style="position:absolute;top:8px;left:8px;z-index:5;background:rgba(6,24,40,.78);color:#ffe696;font-weight:900;font-size:13px;padding:6px 12px;border-radius:999px;border:1.5px solid rgba(255,207,40,.6)">📍 Starter Lake</div><div id="eqBadge" style="position:absolute;top:8px;right:8px;z-index:5;display:flex"></div><video id="mainVid" autoplay muted loop playsinline style="display:none;width:100%;height:100%;object-fit:cover"></video><img id="mainImg"><div class="fl-bubble">Legendary Fisher! Your old account paid off already.</div></div>
 <div style="display:flex;align-items:center;gap:10px;margin:10px 2px 0">
-<span id="homeBadge" style="flex:none;width:44px;height:48px;overflow:hidden"></span><div style="background:linear-gradient(180deg,#ffd94d,#f0a500);color:#3a2400;font-weight:900;font-size:13px;border-radius:999px;padding:5px 12px;flex:none"><span id="lvBadge">Lv 100</span></div>
+<div style="background:linear-gradient(180deg,#ffd94d,#f0a500);color:#3a2400;font-weight:900;font-size:13px;border-radius:999px;padding:5px 12px;flex:none"><span id="lvBadge">Lv 100</span></div>
 <div style="flex:1"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:#fff"><span id="rankTxt">GODLIKE FISHER</span><span style="color:#9db8cc"><span id="xpTxt">MAX LEVEL</span></span></div>
 <div style="height:8px;background:rgba(255,255,255,.14);border-radius:99px;margin-top:4px;overflow:hidden"><div id="xpFill" style="width:100%;height:100%;background:linear-gradient(90deg,#2e9bff,#19d3e6);border-radius:99px"></div></div></div></div>
 <div class="fl-energy"><div class="el"><span style="display:flex;align-items:center;gap:6px"><img id="energyIcon" style="width:20px;height:20px;border-radius:6px;object-fit:cover">ENERGY <span id="energyRegen" style="color:#7be495;font-size:11px"></span></span><span id="energyTxt">50 / 100</span></div><div class="fl-ebar"><div class="fl-efill" id="energyFill"></div></div></div>
@@ -1499,12 +1499,15 @@ if(typeof ftRank==='function'){var _ftRankOld=null;}
 function ftTierUI(){
   try{
     var bd=window.ftBadgeFor?ftBadgeFor(playerLv):'';
-    var hb=document.getElementById('homeBadge');
-    if(hb){hb.innerHTML='<div style="width:44px;height:48px;overflow:hidden"><div style="width:120px;height:132px;transform:scale(0.365);transform-origin:top left">'+bd+'</div></div>';}
     var chip=document.getElementById('ftAvatarChip');
     if(chip){var im=chip.querySelector('img');
-      if(im){var av=document.createElement('span');av.id='ftChipBadge';av.style.cssText='width:33px;height:37px;overflow:hidden;display:block;flex:none';av.innerHTML='<div style="width:120px;height:132px;transform:scale(0.275);transform-origin:top left">'+bd+'</div>';im.replaceWith(av);}
-      else{var cb=document.getElementById('ftChipBadge');if(cb)cb.innerHTML='<div style="width:120px;height:132px;transform:scale(0.275);transform-origin:top left">'+bd+'</div>';}
+      if(im){ // keep otter, wrap + badge overlay bottom-right
+        var av=document.createElement('span');av.id='ftChipBadge';av.style.cssText='position:relative;width:31px;height:31px;display:block;flex:none';
+        av.innerHTML=im.outerHTML+'<span style="position:absolute;right:-4px;bottom:-5px;width:17px;height:19px;overflow:hidden;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))"><span style="width:120px;height:132px;display:block;transform:scale(0.14);transform-origin:top left">'+bd+'</span></span>';
+        im.replaceWith(av);
+      } else { var cb=document.getElementById('ftChipBadge');
+        if(cb){var ov=cb.querySelector('span > span');if(ov)ov.innerHTML=bd;}
+      }
     }
     var rt=document.getElementById('rankTxt');
     if(rt)rt.textContent=ftRank(playerLv);
