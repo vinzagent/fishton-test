@@ -363,7 +363,7 @@ img.fcoin,img.qcoin{flex:none}
 <img id="energyModalIcon" style="width:92px;height:92px;border-radius:20px;object-fit:cover;border:3px solid #2fbf71;box-shadow:0 0 26px rgba(47,191,113,.5)">
 <div style="color:#fff;font-weight:900;font-size:21px;margin:8px 0 4px">Out of energy, friend!</div>
 <div style="color:#bcd6f2;font-size:14px;font-weight:700;line-height:1.5">Otto needs a little rest. Energy comes back +1 every minute, or grab some now:</div>
-<button id="energyAdBtn" style="width:100%;padding:15px;border:none;border-radius:13px;background:linear-gradient(180deg,#7be495,#2fbf71);color:#06331a;font-size:16px;font-weight:900;margin-top:16px;cursor:pointer">▶ Watch ad · +5 ENERGY</button>
+<button id="energyAdBtn" style="width:100%;padding:15px;border:none;border-radius:13px;background:linear-gradient(180deg,#7be495,#2fbf71);color:#06331a;font-size:16px;font-weight:900;margin-top:16px;cursor:pointer">▶ Watch ad · +10 ENERGY</button>
 <div style="color:#9db8cc;font-size:12.5px;font-weight:800;margin-top:10px"><span id="energyAdLeft">10 ad refills left today</span> · Lucky Spin can drop Energy +50</div>
 <button id="energyClose" style="width:100%;padding:13px;border:1.5px solid rgba(255,255,255,.35);border-radius:13px;background:transparent;color:#fff;font-size:15px;font-weight:900;margin-top:12px;cursor:pointer">Wait for regen</button>
 </div></div>
@@ -683,9 +683,9 @@ document.getElementById("earnSponsor").addEventListener("click",function(){show(
 document.getElementById("sponsorBack").addEventListener("click",function(){show("sEarn");});
 
 var MILESTONES=[
-{n:1,rew:"+1,000 FISH"},{n:3,rew:"+3,000 FISH + Rare Bait"},{n:5,rew:"+5,000 FISH"},
-{n:10,rew:"+10,000 FISH + Rod Chest"},{n:20,rew:"+20,000 FISH"},{n:25,rew:"+25,000 FISH + Rare Chest"},
-{n:50,rew:"+50,000 FISH + Golden Bait"}];
+{n:1,rew:"+10,000 FISH"},{n:3,rew:"+30,000 FISH + Rare Bait"},{n:5,rew:"+100,000 FISH"},
+{n:10,rew:"+300,000 FISH + Rod Chest"},{n:20,rew:"+600,000 FISH"},{n:25,rew:"+1,000,000 FISH + Rare Chest"},
+{n:50,rew:"+3,000,000 FISH + Golden Bait"},{n:100,rew:"+25,000,000 FISH 👑"}];
 var invited=4,ilist=document.getElementById("inviteList");
 MILESTONES.forEach(function(m){
 var done=invited>=m.n;
@@ -848,7 +848,7 @@ function renderEnergyAd(){var b=document.getElementById("energyAdBtn"),l=documen
 if(l)l.textContent=energyAdsLeft>0?energyAdsLeft+" ad refills left today":"No ad refills left today";
 if(b&&energyAdsLeft<=0){b.disabled=true;b.textContent="▶ Ad refills used up today";b.style.opacity=".55";}}
 document.getElementById("energyAdBtn").addEventListener("click",function(){var b=this;if(b.disabled||energyAdsLeft<=0)return;b.disabled=true;var s=3;b.textContent="▶ Ad playing... "+s;
-var t=setInterval(function(){s--;if(s>0){b.textContent="▶ Ad playing... "+s;}else{clearInterval(t);energyAdsLeft--;addEnergy(5);b.disabled=false;b.textContent="▶ Watch ad · +5 ENERGY";renderEnergyAd();document.getElementById("energyModal").style.display="none";document.querySelector(".fl-bubble").textContent="+5 energy! Back to fishing, friend.";if(navigator.vibrate)navigator.vibrate([80,50,140]);}},1000);});
+var t=setInterval(function(){s--;if(s>0){b.textContent="▶ Ad playing... "+s;}else{clearInterval(t);energyAdsLeft--;addEnergy(10);var _used=10-energyAdsLeft,_bonusSpin=( _used===3||_used===6||_used===9);if(_bonusSpin){adSpinsLeft++;if(typeof renderAdSpin==="function")renderAdSpin();document.getElementById("adSpinBtn")&&(document.getElementById("adSpinBtn").textContent="▶ Watch ad · +1 spin ("+adSpinsLeft+" left today)");}b.disabled=false;b.textContent="▶ Watch ad · +10 ENERGY";renderEnergyAd();document.getElementById("energyModal").style.display="none";document.querySelector(".fl-bubble").textContent=_bonusSpin?"+10 energy & +1 Lucky Spin bonus! 🎡":"+10 energy! Back to fishing, friend.";if(navigator.vibrate)navigator.vibrate([80,50,140]);}},1000);});
 renderEnergyAd();
 renderEnergy();
 

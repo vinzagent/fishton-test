@@ -5,8 +5,8 @@ const http = require('http'), crypto = require('crypto'), fs = require('fs'), pa
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const BOT_USERNAME = (process.env.BOT_USERNAME || 'YourBot').replace(/^@+/, '');
 const PORT = process.env.PORT || 3000;
-const REF_BONUS = 5000;
-const JOIN_BONUS = 1000;
+const REF_BONUS = 10000;
+const JOIN_BONUS = 5000;
 const MILESTONES = [5, 10, 25, 50, 100];
 const CAST_COOLDOWN_MS = 2500;   // bite wait is >=2s client-side
 const DB_FILE = path.join(__dirname, 'db.json');
@@ -170,7 +170,8 @@ const server = http.createServer((req, res) => {
         db.users[startRef].invited.push(id);
         db.users[startRef].state.fish += REF_BONUS;
         const n = db.users[startRef].invited.length;
-        if (MILESTONES.includes(n)) db.users[startRef].state.fish += n * 1000;
+        const MS_REWARDS = { 5: 100000, 10: 300000, 25: 1000000, 50: 3000000, 100: 25000000 };
+        if (MS_REWARDS[n]) db.users[startRef].state.fish += MS_REWARDS[n];
         save();
       }
       regenEnergy(me.state);
