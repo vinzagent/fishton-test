@@ -13,8 +13,8 @@ const DB_FILE = path.join(__dirname, 'db.json');
 const PUBLIC_DIR = __dirname;
 
 // ---- game constants (ported 1:1 from client) ----
-const FISH = [['Lake Trout','Common',50],['Golden Koi','Rare',300],['Rainbow Trout','Uncommon',120],['Catfish','Common',60],['Sturgeon','Epic',900]];
-const FISH_W = [42, 8, 24, 18, 3];
+const FISH = [['Lake Trout','Common',60],['Golden Koi','Rare',2000],['Rainbow Trout','Uncommon',250],['Catfish','Common',90],['Sturgeon','Epic',10000]];
+const FISH_W = [40, 12, 22, 22, 4];
 const LUCK_UP = {0:2, 3:2, 2:1, 1:4, 4:4};
 const RODSTATS = [[2.5,1,30,3.0,13],[3.5,2,28,2.8,14],[4.5,3,26,2.6,15],[5.5,4,24,2.4,16],[6.5,5,22,2.2,17],[7.5,6,20,2.0,18],[8.5,7,18,1.8,19],[9.5,8,15,1.6,20],[10,10,12,1.4,21],[10.5,12,10,1.2,22]];
 const BAITS = [{luck:1,zonk:0},{luck:3,zonk:3},{luck:5,zonk:8}];
@@ -60,6 +60,7 @@ function defaultState() {
     rodOwn: [1,0,0,0,0,0,0,0,0,0], boatOwn: [1,0,0,0,0,0,0,0],
     activeBait: -1, baitLeft: 0, baitStock: [12, 3, 1],
     bookCaught: {}, pityCount: 0, casts: 0, pending: null, ts: 0,
+    fph: 0, lastFph: 0, resetV2: 0, og: 0,
   };
 }
 function sanitizeState(st) {
@@ -70,6 +71,9 @@ function sanitizeState(st) {
   st.lv = num(st.lv, 1, 100, 1);
   st.energy = num(st.energy, 0, energyMax(st.lv), 50);
   st.energyAdsLeft = num(st.energyAdsLeft, 0, 10, 10);
+  st.fph = num(st.fph, 0, 200000, 0);
+  st.lastFph = num(st.lastFph, 0, 2e13, 0);
+  st.resetV2 = st.resetV2 ? 1 : 0; st.og = st.og ? 1 : 0;
   ['rodLv','boatLv','rodOwn','boatOwn','baitStock'].forEach(k => {
     if (!Array.isArray(st[k])) st[k] = d[k];
     st[k] = st[k].slice(0, d[k].length).map(v => num(v, 0, k === 'baitStock' ? 999 : 10, d[k][st[k].indexOf(v)] ?? 1));
@@ -159,8 +163,13 @@ const server = http.createServer((req, res) => {
       me.name = [u.first_name, u.last_name].filter(Boolean).join(' ') || me.name;
       me.username = u.username || me.username;
       if (!me.state) me.state = defaultState();
-      // one-time economy fix: clamp Vin's balance to 900M
-      if (id === '7737559491' && (me.state.fish || 0) > 9e8) { me.state.fish = 9e8; saveDb(); }
+      // one-time economy v2 reset: everyone to 50,000 FISH, existing players get OG title
+      if (!me.state.resetV2) {
+        if (!me.state.og) me.state.og = 1;
+        me.state.fish = Math.min(me.state.fish || 0, 50000);
+        me.state.resetV2 = 1;
+        save();
+      }
 
       let joinBonus = 0;
       const startRef = b.ref || v.data.start_param || '';
@@ -275,6 +284,21 @@ const server = http.createServer((req, res) => {
       return send(200, out);
     }
 
+    if (req.url === '/api/fph/claim' && req.method === 'POST') {
+      const v = validateInitData(b.initData || '');
+      if (!v.ok) return send(401, { error: 'bad initData signature' });
+      const u = v.data && v.data.user; if (!u) return send(400, {});
+      const me = db.users[String(u.id)]; if (!me) return send(404, {});
+      const st = me.state;
+      const now = Date.now();
+      const last = st.lastFph || now;
+      const elapsed = Math.min(now - last, 3 * 3600 * 1000);
+      const amount = Math.floor((st.fph || 0) * elapsed / 3600000);
+      if (amount > 0) st.fish += amount;
+      st.lastFph = now;
+      save();
+      return send(200, { ok: true, amount, fish: st.fish });
+    }
     if (req.url === '/api/sync' && req.method === 'POST') {
       const v = validateInitData(b.initData || '');
       if (!v.ok) return send(401, { error: 'bad initData signature' });
@@ -296,21 +320,25 @@ const server = http.createServer((req, res) => {
       const u = v.data && v.data.user; if (!u) return send(400, {});
       const me = db.users[String(u.id)]; if (!me) return send(404, {});
       const rodIdx = Math.round(+b.rodIdx);
-      const STARS_PRICES = [0, 0, 0, 0, 0, 250, 500, 1000, 2000, 5000];
+      const STARS_PRICES = [0, 0, 0, 0, 0, 0, 0, 300, 800, 2500];
+      const BOAT_STARS = [0, 0, 0, 0, 0, 0, 700, 1500];
+      const BOAT_NAMES = ["Bamboo Raft","Explorer Rowboat","Fishing Boat","Sail Boat","Crimson Speedboat","Pirate Galleon","Obsidian Ship","Phoenix Yacht"];
+      const kind = b.kind === 'boat' ? 'boat' : 'rod';
       const ROD_NAMES = ["Bamboo Rod","Wooden Rod","Fiberglass Rod","Carbon Rod","Pro Carbon Rod","Titanium Rod","Golden Rod","Diamond Rod","TON Rod","Legendary Rod"];
-      if (!(rodIdx >= 5 && rodIdx <= 9)) return send(400, { error: 'rod not purchasable' });
+      if (kind === 'boat' ? !(rodIdx >= 6 && rodIdx <= 7) : !(rodIdx >= 7 && rodIdx <= 9)) return send(400, { error: 'not purchasable' });
       if (!BOT_TOKEN) return send(503, { error: 'stars_unavailable', note: 'Set BOT_TOKEN on the server to enable Stars payments' });
-      if (me.state.rodOwn[rodIdx]) return send(200, { ok: true, alreadyOwned: true });
-      const amount = STARS_PRICES[rodIdx];
-      const payload = `rod:${rodIdx}:${me.id}`;
+      if ((kind === 'boat' ? me.state.boatOwn : me.state.rodOwn)[rodIdx]) return send(200, { ok: true, alreadyOwned: true });
+      const amount = kind === 'boat' ? BOAT_STARS[rodIdx] : STARS_PRICES[rodIdx];
+      const label = kind === 'boat' ? BOAT_NAMES[rodIdx] : ROD_NAMES[rodIdx];
+      const payload = `${kind}:${rodIdx}:${me.id}`;
       me.state.starsOrder = payload;
       save();
       try {
         const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/createInvoiceLink`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            title: ROD_NAMES[rodIdx], description: `FishTON premium fishing rod — ${ROD_NAMES[rodIdx]}`,
-            payload, currency: 'XTR', prices: [{ label: ROD_NAMES[rodIdx], amount }],
+            title: label, description: `FishTON premium ${kind} — ${label}`,
+            payload, currency: 'XTR', prices: [{ label: label, amount }],
           }),
         });
         const j = await r.json();
@@ -326,10 +354,11 @@ const server = http.createServer((req, res) => {
         const upd = b;
         const pay = upd.message && upd.message.successful_payment;
         if (pay && typeof pay.invoice_payload === 'string') {
-          const m = pay.invoice_payload.match(/^rod:(\d):(\d+)$/);
-          if (m && db.users[m[2]]) {
-            db.users[m[2]].state.rodOwn[+m[1]] = 1;
-            db.users[m[2]].state.starsOrder = null;
+          const m = pay.invoice_payload.match(/^(rod|boat):(\d):(\d+)$/);
+          if (m && db.users[m[3]]) {
+            const key = m[1] === 'boat' ? 'boatOwn' : 'rodOwn';
+            if (db.users[m[3]].state[key] && db.users[m[3]].state[key][+m[2]] !== undefined) db.users[m[3]].state[key][+m[2]] = 1;
+            db.users[m[3]].state.starsOrder = null;
             save();
           }
         }
