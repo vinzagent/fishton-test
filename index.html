@@ -1224,8 +1224,13 @@ function ftRenderProfile(){
    '</div>'+
    '<div id="mpClose" style="text-align:center;padding:12px 0 0;font-weight:800;font-size:13px;color:#9db8cc">✕ Close</div>';
   document.body.appendChild(s);
+  var back=document.createElement('div');
+  back.id='mpBack';
+  back.style.cssText='display:none;position:fixed;left:0;right:0;top:0;bottom:0;z-index:9998;background:rgba(3,12,22,.62);backdrop-filter:blur(2px)';
+  document.body.appendChild(back);
+  back.addEventListener('click',hide);
 
-  function hide(){s.style.transform='translateY(100%)';setTimeout(function(){s.style.display='none';},260);}
+  function hide(){s.style.transform='translateY(100%)';back.style.opacity='0';setTimeout(function(){s.style.display='none';back.style.display='none';},260);}
   function show2(){
     try{
       var st=(window.FT_ME&&FT_ME.state)||{};
@@ -1240,6 +1245,7 @@ function ftRenderProfile(){
         return '<div style="background:rgba(255,255,255,.07);border-radius:12px;padding:9px 6px;text-align:center"><div style="font-size:16px">'+c[0]+'</div><div style="font-weight:900;font-size:13.5px;color:#fff;margin-top:2px">'+c[1]+'</div><div style="font-size:10px;font-weight:800;color:#9db8cc">'+c[2]+'</div></div>';
       }).join('');
       s.style.display='block';
+      back.style.display='block'; back.style.opacity='1';
       requestAnimationFrame(function(){s.style.transform='translateY(0)';});
     }catch(e){console.warn('miniProf',e);}
   }
