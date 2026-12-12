@@ -969,4 +969,95 @@ function openFish(f){
 document.getElementById("fmClose").addEventListener("click",function(){document.getElementById("fishModal").style.display="none";});
 document.getElementById("bookBack").addEventListener("click",function(){show("sMain");});
 document.getElementById("navBook").addEventListener("click",function(){show("sBook");renderBook();});
-</script><script>if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();if(Telegram.WebApp.requestFullscreen)Telegram.WebApp.requestFullscreen();}</script></body></html>
+</script><script>if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();if(Telegram.WebApp.requestFullscreen)Telegram.WebApp.requestFullscreen();}</script><script>
+/* ===== FishTON Online: Leaderboard + Referral (bootstrap) ===== */
+var FT_API = window.location.origin; // backend same-origin (server.js serves index.html too)
+var FT_TG = window.Telegram && Telegram.WebApp ? Telegram.WebApp : null;
+var FT_ME = null, FT_REF = '';
+
+function ftInitData(){ return FT_TG && FT_TG.initData ? FT_TG.initData : 'dev_user='+(localStorage.getItem('ftDevId')||(localStorage.setItem('ftDevId','dev_'+Math.floor(Math.random()*1e6)),localStorage.getItem('ftDevId'))); }
+function ftPost(path, body, cb){
+  fetch(FT_API+path, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})})
+    .then(function(r){return r.json();}).then(function(d){cb(d);}).catch(function(e){console.warn('FT api',e);});
+}
+function ftSetBal(v){ try{ qBalance=Math.round(v); document.querySelectorAll(".balVal,#qBal,#eBal").forEach(function(el){el.textContent=qBalance.toLocaleString("en-US");}); }catch(e){} }
+
+// --- auth + referral capture ---
+ftPost('/api/auth', {initData: ftInitData(), ref: FT_REF}, function(d){
+  if(!d||!d.user) return;
+  FT_ME = d;
+  if(d.joinBonus) setTimeout(function(){ try{ document.querySelector(".fl-bubble").textContent="🎉 Referral bonus! +"+d.joinBonus.toLocaleString("en-US")+" FISH"; }catch(e){} }, 2500);
+  if(d.user.fish>0) ftSetBal(d.user.fish);
+  ftFillInvite();
+  ftLoadBoard();
+});
+
+// --- sync balance every 10s + on hide ---
+setInterval(function(){ if(!FT_ME) return; ftPost('/api/sync',{initData:ftInitData(),fish:qBalance,level:(typeof playerLv!=="undefined"?playerLv:1)},function(){}); }, 10000);
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'&&FT_ME) ftLoadBoard(); });
+
+// --- referral share ---
+function ftRefLink(){ return 'https://t.me/'+(FT_ME&&FT_ME.botUsername?FT_ME.botUsername:'YourBot')+'?startapp='+(FT_ME?FT_ME.refCode:''); }
+(function(){
+  var btn=document.getElementById('inviteShare'); if(!btn) return;
+  btn.addEventListener('click',function(){
+    var url=ftRefLink(), text='🎣 Ayo mancing bareng di FishTON! Dapet bonus FISH kalau join lewat link ini:';
+    var done=function(){ btn.textContent='LINK COPIED ✓'; setTimeout(function(){btn.textContent='➤ INVITE FRIENDS';},2500); };
+    if(FT_TG&&FT_TG.openTelegramLink){ FT_TG.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text)); done(); }
+    else { navigator.clipboard&&navigator.clipboard.writeText(url); done(); }
+  });
+})();
+
+// --- invite screen: real counts ---
+function ftFillInvite(){
+  if(!FT_ME) return;
+  var n=FT_ME.user.invited, next=0, ms=[5,10,25,50,100];
+  for(var i=0;i<ms.length;i++){ if(n<ms[i]){ next=ms[i]; break; } }
+  document.querySelectorAll('#sInvite b').forEach(function(el){
+    var t=el.textContent.trim();
+    if(t==='4') el.textContent=n;
+    if(t==='5 friends') el.textContent=(next||'MAX!')+(next?' friends':'');
+  });
+}
+
+// --- leaderboard screen (injected) ---
+(function(){
+  if(document.getElementById('sBoard')) return;
+  var scr=document.createElement('div');
+  scr.className='fl-scr fl-book'; scr.id='sBoard';
+  scr.style.cssText='background:linear-gradient(180deg,#0d2136,#081826);padding:14px';
+  scr.innerHTML='<div class="fl-top"><div class="fl-logo">🏆 Leaderboard</div><div class="fl-bal"><img class="qcoin" src="img/fishcoin3.webp" alt=""> <span class="balVal">0</span> FISH</div></div>'+
+  '<div class="fl-qlist" id="boardList" style="overflow-y:auto;margin-top:12px;padding-bottom:6px"></div>'+
+  '<button class="fl-back" id="boardBack" style="margin-top:10px">← Back</button>';
+  document.querySelector('.fl-phone').appendChild(scr);
+  document.getElementById('boardBack').addEventListener('click',function(){show('sEarn');});
+
+  // button on Earn screen
+  var anchor=document.getElementById('earnInvite');
+  if(anchor){
+    var b=document.createElement('button');
+    b.className=anchor.className; b.id='earnBoard'; b.textContent='🏆 Leaderboard';
+    b.style.marginTop='10px';
+    b.addEventListener('click',function(){show('sBoard');ftLoadBoard();});
+    anchor.parentNode.insertBefore(b, anchor.nextSibling);
+  }
+})();
+
+function ftLoadBoard(){
+  if(!FT_ME) return;
+  fetch(FT_API+'/api/leaderboard').then(function(r){return r.json();}).then(function(d){
+    if(!d.board) return;
+    var el=document.getElementById('boardList'); if(!el) return;
+    var medal=['🥇','🥈','🥉'];
+    el.innerHTML=d.board.map(function(u,i){
+      var me=u.id===FT_ME.refCode;
+      return '<div style="display:flex;align-items:center;gap:10px;background:'+(me?'rgba(255,207,40,.16)':'rgba(255,255,255,.06)')+';border:1.5px solid '+(me?'#ffcf28':'rgba(255,255,255,.12)')+';border-radius:14px;padding:10px 12px;margin-top:8px">'+
+        '<div style="width:30px;font-weight:900;font-size:15px">'+(medal[i]||(i+1))+'</div>'+
+        '<div style="flex:1;text-align:left;min-width:0"><div style="font-weight:900;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+ftEsc(u.name)+(me?' <span style="color:#ffe696">(you)</span>':'')+'</div>'+
+        '<div style="font-size:11.5px;font-weight:800;color:#9db8cc">Lv '+u.level+' · '+u.invited+' invited</div></div>'+
+        '<div style="font-weight:900;font-size:13px;color:#ffcd28"><img class="fcoin" src="img/fishcoin3.webp" alt=""> '+u.fish.toLocaleString('en-US')+'</div></div>';
+    }).join('')||'<div style="color:#9db8cc;font-weight:800;margin-top:20px">Belum ada pemain. Jadi yang pertama! 🎣</div>';
+  }).catch(function(e){});
+}
+function ftEsc(s){ return String(s||'').replace(/[<>&"]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];}); }
+</script></body></html>
