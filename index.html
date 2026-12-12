@@ -1298,4 +1298,17 @@ function ftRenderProfile(){
     g.setAttribute('style','margin-right:8px;margin-top:30px;width:44px;height:44px;font-size:20px;border-radius:13px;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;flex:none');
   }
 })();
+</script><script>
+/* ===== FishTON v7: clean top bar (remove floating gear, rely on Profile tab) ===== */
+(function(){
+  var g=document.getElementById('profBtn');
+  if(g&&!g.dataset.ftHidden){
+    g.dataset.ftHidden='1';
+    g.style.display='none'; // top gear removed — Profile tab at bottom is the entry
+  }
+  // push header below Telegram overlay
+  var st=document.createElement('style');
+  st.textContent='.fl-top{margin-top:calc(10px + var(--ft-safe-top,0px)) !important}';
+  document.head.appendChild(st);
+})();
 </script></body></html>
