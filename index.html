@@ -1264,14 +1264,14 @@ function ftRenderProfile(){
 /* ===== FishTON v5: iOS safe-area (Telegram header overlap fix) ===== */
 (function(){
   var st=document.createElement('style');
-  st.textContent='.fl-scr{padding-top:calc(14px + var(--ft-safe-top,0px)) !important}.fl-nav{padding-bottom:calc(11px + env(safe-area-inset-bottom,0px) + 6px) !important;margin-bottom:0 !important}';
+  st.textContent='.fl-scr{padding-top:calc(14px + var(--ft-safe-top,0px)) !important}.fl-nav{padding:12px 6px calc(14px + env(safe-area-inset-bottom,0px) + 8px) !important;margin-bottom:0 !important}.fl-nav div{text-align:center;font-size:13px !important;min-width:56px !important}.fl-nav .nic{font-size:24px !important;display:block;margin-bottom:3px !important}';
   document.head.appendChild(st);
   function apply(){
     try{
       var wa=window.Telegram&&Telegram.WebApp; if(!wa)return;
       var top=0;
       if(wa.contentSafeAreaInset&&wa.contentSafeAreaInset.top)top=wa.contentSafeAreaInset.top;
-      if(!top&&/iPhone|iPad|iPod/i.test(navigator.userAgent||''))top=56;
+      if(!top&&/iPhone|iPad|iPod/i.test(navigator.userAgent||''))top=78;
       document.documentElement.style.setProperty('--ft-safe-top', top+'px');
     }catch(e){}
   }
