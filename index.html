@@ -1271,7 +1271,7 @@ function ftRenderProfile(){
       var wa=window.Telegram&&Telegram.WebApp; if(!wa)return;
       var top=0;
       if(wa.contentSafeAreaInset&&wa.contentSafeAreaInset.top)top=wa.contentSafeAreaInset.top;
-      if(!top&&/iPhone|iPad|iPod/i.test(navigator.userAgent||''))top=78;
+      if(/iPhone|iPad|iPod/i.test(navigator.userAgent||''))top=Math.max(top,78);
       document.documentElement.style.setProperty('--ft-safe-top', top+'px');
     }catch(e){}
   }
