@@ -793,7 +793,7 @@ close.onclick=function(){ov.style.display="none";};
 var fisherName="Fisher";
 try{var tgU=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe&&Telegram.WebApp.initDataUnsafe.user;if(tgU&&tgU.first_name)fisherName=tgU.first_name;}catch(e){}
 var ni=document.getElementById("nameInput");if(ni)ni.value=fisherName;
-function applyName(n){fisherName=(n||"").trim()||"Fisher";
+function applyName(n){fisherName=((n||"").trim().slice(0,10))||"Fisher";
 var pn=document.getElementById("profName");if(pn)pn.textContent=fisherName;
 var pi=document.getElementById("profNameInput");if(pi)pi.value=fisherName;
 document.querySelector(".fl-bubble").textContent="Ahoy, "+fisherName+"! The lake pays, my friend.";}
@@ -1222,8 +1222,8 @@ function ftRenderProfile(){
    '<button id="mpFull" style="flex:1;padding:12px;border:none;border-radius:13px;background:rgba(255,207,40,.18);border:1.5px solid rgba(255,207,40,.7);color:#ffe696;font-weight:900;font-size:13.5px">📊 Profile</button>'+
    '<button id="mpBoard" style="flex:1;padding:12px;border:none;border-radius:13px;background:rgba(46,155,255,.16);border:1.5px solid rgba(46,155,255,.6);color:#7cc4ff;font-weight:900;font-size:13.5px">🏆 Board</button>'+
    '</div>'+
-   '<button id="mpGear" style="width:100%;margin-top:10px;padding:12px;border:none;border-radius:13px;background:rgba(47,191,113,.16);border:1.5px solid rgba(47,191,113,.6);color:#7be495;font-weight:900;font-size:13.5px">🎣 GEAR SHOP — Rods · Boats · Bait</button>'+
-   '<div id="mpHint" style="text-align:center;padding:12px 0 0;font-weight:800;font-size:12px;color:#7b93a6">Tap di luar buat tutup</div>';
+   '<button id="mpGear" style="width:100%;margin-top:10px;padding:12px;border:none;border-radius:13px;background:rgba(47,191,113,.16);border:1.5px solid rgba(47,191,113,.6);color:#7be495;font-weight:900;font-size:13.5px;display:none">🎣 GEAR SHOP</button>'+
+   '<div id="mpHint" style="text-align:center;padding:12px 0 0;font-weight:800;font-size:12px;color:#7b93a6">Tap outside to close</div>';
   document.body.appendChild(s);
   var back=document.createElement('div');
   back.id='mpBack';
@@ -1324,14 +1324,14 @@ function ftRenderProfile(){
     var chip=document.createElement('button');
     chip.id='ftAvatarChip';
     chip.innerHTML='<img src="'+(document.getElementById('welAv')?document.getElementById('welAv').src:'')+'" alt="">'+
-      '<span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;margin-left:7px"><span id="ftChipName" style="font-weight:900;font-size:13px;color:#fff">'+fisherName+'</span><span id="ftChipLv" style="font-weight:800;font-size:10.5px;color:#ffcf28">Lv '+playerLv+'</span></span>';
+      '<span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;margin-left:7px;min-width:0"><span id="ftChipName" style="font-weight:900;font-size:13px;color:#fff;max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+fisherName+'</span><span id="ftChipLv" style="font-weight:800;font-size:10.5px;color:#ffcf28">Lv '+playerLv+'</span></span>';
     chip.style.cssText='margin-left:8px;height:46px;border-radius:23px;border:2px solid rgba(255,207,40,.55);background:rgba(255,207,40,.08);padding:2px 12px 2px 3px;cursor:pointer;flex:none;order:2;display:flex;align-items:center';
     var bal=top.querySelector('.fl-bal');
     if(bal)top.insertBefore(chip,bal); else top.appendChild(chip);
     chip.querySelector('img').style.cssText='width:38px;height:38px;border-radius:50%;object-fit:cover';
     chip.addEventListener('click',function(){ if(window._ftMiniProf)window._ftMiniProf(); });
     window._ftUpdateChip=function(){var n=document.getElementById('ftChipName'),l=document.getElementById('ftChipLv');if(n)n.textContent=fisherName;if(l)l.textContent='Lv '+playerLv;};
-    ['nameInput','profNameInput'].forEach(function(id){var el=document.getElementById(id);if(el)el.maxLength=16;});
+    ['nameInput','profNameInput'].forEach(function(id){var el=document.getElementById(id);if(el)el.maxLength=10;});
     if(typeof applyName==='function'){var _an=applyName;applyName=function(n){_an(n);if(window._ftUpdateChip)window._ftUpdateChip();};}
   }
 })();
