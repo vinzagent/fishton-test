@@ -1501,6 +1501,11 @@ function ftTierUI(){
     var bd=window.ftBadgeFor?ftBadgeFor(playerLv):'';
     var hb=document.getElementById('homeBadge');
     if(hb){hb.innerHTML='<div style="width:44px;height:48px;overflow:hidden"><div style="width:120px;height:132px;transform:scale(0.365);transform-origin:top left">'+bd+'</div></div>';}
+    var chip=document.getElementById('ftAvatarChip');
+    if(chip){var im=chip.querySelector('img');
+      if(im){var av=document.createElement('span');av.id='ftChipBadge';av.style.cssText='width:33px;height:37px;overflow:hidden;display:block;flex:none';av.innerHTML='<div style="width:120px;height:132px;transform:scale(0.275);transform-origin:top left">'+bd+'</div>';im.replaceWith(av);}
+      else{var cb=document.getElementById('ftChipBadge');if(cb)cb.innerHTML='<div style="width:120px;height:132px;transform:scale(0.275);transform-origin:top left">'+bd+'</div>';}
+    }
     var rt=document.getElementById('rankTxt');
     if(rt)rt.textContent=ftRank(playerLv);
     var mpR=document.getElementById('mpRank');
