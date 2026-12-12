@@ -8,7 +8,7 @@
 .fl-logo,.fl-big,#castBtn,#spinBtn,.fl-bubble,h2,.gn,.sv,.sn{font-family:'Baloo 2','Nunito',sans-serif!important;letter-spacing:.2px}
 
 *{box-sizing:border-box;margin:0;padding:0}
-.fl{max-width:100%;margin:0 auto;font-family:system-ui,-apple-system,sans-serif;text-align:center;color:var(--hatch-widget-text)}
+.fl{max-width:380px;margin:0 auto;font-family:system-ui,-apple-system,sans-serif;text-align:center;color:var(--hatch-widget-text)}
 .fl-phone{width:100%;height:100dvh;margin:0 auto;border-radius:36px;overflow:hidden;position:relative;border:3px solid var(--hatch-widget-border);box-shadow:var(--hatch-widget-shadow);background:#081826;color:#fff}
 .fl-scr{position:absolute;inset:0;display:none;flex-direction:column}
 .fl-scr.on{display:flex}
@@ -58,11 +58,23 @@
 #baitSlot{width:100%;display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 12px;border-radius:14px;border:1.5px solid rgba(255,207,40,.45);background:linear-gradient(180deg,rgba(255,207,40,.14),rgba(255,255,255,.05));color:#fff;cursor:pointer;text-align:left}
 #baitSlot img{width:36px;height:36px;border-radius:11px;object-fit:cover;border:1.5px solid rgba(255,207,40,.65);flex:none}
 #baitSlot .bn2{font-weight:900;font-size:14px}#baitSlot .bs2{font-size:12px;font-weight:800;color:#bcd6f2}
-.baitRow{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.16);border-radius:16px;padding:10px;margin-top:10px;text-align:left}
-.baitRow img{width:58px;height:58px;border-radius:14px;object-fit:cover;flex:none}
-.baitRow .bt{color:#fff;font-weight:900;font-size:15px}.baitRow .bd{color:#bcd6f2;font-weight:800;font-size:12.5px;line-height:1.45}
-.baitBtn{flex:none;border:none;border-radius:11px;padding:10px 12px;font-weight:900;cursor:pointer;background:linear-gradient(180deg,#ffd94d,#f0a500);color:#3a2400}
-.baitBtn:disabled{opacity:.45;cursor:default}
+.baitRow{position:relative;display:flex;align-items:center;gap:12px;border:2px solid;border-radius:18px;padding:12px;margin-top:12px;text-align:left;overflow:hidden}
+.baitRow:before{content:"";position:absolute;inset:0;background:radial-gradient(120px 70px at 12% 0%,rgba(255,255,255,.18),transparent 70%);pointer-events:none}
+.baitRow .bArt{position:relative;flex:none}
+.baitRow .bArt img{width:72px;height:72px;border-radius:16px;object-fit:cover;display:block}
+.baitRow .bStock{position:absolute;top:-7px;right:-7px;background:linear-gradient(180deg,#ffd94d,#f0a500);color:#3a2400;font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;border:2px solid #0a1f33;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.baitRow .bt{color:#fff;font-weight:900;font-size:16.5px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.baitRow .bPill{font-size:9.5px;font-weight:900;letter-spacing:1.2px;padding:3px 8px;border-radius:999px;color:#fff}
+.baitRow .bChips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.baitRow .bChip{font-size:11.5px;font-weight:900;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.13);color:#eaf4ff;border:1px solid rgba(255,255,255,.22);white-space:nowrap}
+.baitRow .bChip b{color:#ffe696}
+.baitRow .bSrc{color:#9db8cc;font-weight:800;font-size:11.5px;margin-top:7px;white-space:nowrap}
+.baitRow .bActiveTag{position:absolute;top:0;right:0;font-size:9.5px;font-weight:900;letter-spacing:1.2px;color:#06331a;background:linear-gradient(180deg,#7be495,#2fbf71);padding:4px 10px;border-radius:0 0 0 12px}
+.baitBtns{flex:none;display:flex;flex-direction:column;gap:7px;align-items:stretch}
+.baitBtn{flex:none;border:none;border-radius:12px;padding:12px 16px;font-weight:900;font-size:14px;cursor:pointer;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+.baitBtn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.baitBtn:disabled{opacity:.55;cursor:default;transform:none}
+.baitBuy{flex:none;border:1.5px solid rgba(255,207,40,.7);border-radius:12px;padding:8px 10px;font-weight:900;font-size:12px;cursor:pointer;background:rgba(255,207,40,.13);color:#ffe696;white-space:nowrap}
 .fl-energy .el{font-size:12px;font-weight:900;color:#c8dce8;display:flex;justify-content:space-between}
 .fl-ebar{margin-top:5px;height:11px;border-radius:7px;background:rgba(255,255,255,.14);overflow:hidden}
 .fl-efill{height:100%;width:80%;background:linear-gradient(90deg,#2fbf71,#7be495);transition:width .35s}
@@ -337,8 +349,7 @@ img.fcoin,img.qcoin{flex:none}
 </div>
 <div id="baitModal" style="display:none;position:absolute;inset:0;background:rgba(3,10,20,.78);z-index:88;align-items:center;justify-content:center;padding:20px;box-sizing:border-box">
 <div style="background:linear-gradient(180deg,#12314f,#0a1f33);border:2px solid #ffcf28;border-radius:22px;padding:20px 16px;text-align:center;width:100%;max-height:92%;overflow-y:auto;box-sizing:border-box;box-shadow:0 0 34px rgba(255,207,40,.3)">
-<div style="color:#fff;font-weight:900;font-size:22px">Choose your bait</div>
-<div style="color:#bcd6f2;font-size:13px;font-weight:800;margin-top:3px">Bait lasts for several casts. Luck boosts rare fish.</div>
+<div style="display:flex;align-items:center;justify-content:center;gap:10px"><img src="img/bait-golden.webp" style="width:42px;height:42px;border-radius:13px;object-fit:cover;border:2px solid #ffcf28;box-shadow:0 0 16px rgba(255,207,40,.55)"><div style="text-align:left"><div style="color:#fff;font-weight:900;font-size:23px;line-height:1.05">Choose your bait</div><div style="color:#bcd6f2;font-size:12.5px;font-weight:800;margin-top:2px">Lasts several casts · Luck boosts rare fish</div></div></div>
 <div id="baitList"></div>
 <button id="baitNone" style="width:100%;padding:13px;border:1.5px solid rgba(255,255,255,.35);border-radius:13px;background:transparent;color:#fff;font-size:15px;font-weight:900;margin-top:14px;cursor:pointer">Fish without bait</button>
 <button id="baitClose" style="width:100%;padding:13px;border:none;border-radius:13px;background:linear-gradient(180deg,#ffd94d,#f0a500);color:#3a2400;font-size:15px;font-weight:900;margin-top:10px;cursor:pointer">Done</button>
@@ -673,9 +684,9 @@ var FISHIMGS=["data:image/webp;base64,UklGRkIMAABXRUJQVlA4IDYMAAAwOACdASrwAPAAPm
 
 /* BAIT SYSTEM: lasts several casts. Basic 10/+1, Rare 10/+3 zonk-3, Golden 5/+5 zonk-8 */
 var BAITS=[
-{name:"Basic Bait",img:"img/bait-basic.webp",casts:10,luck:1,zonk:0,stock:12,color:"#2fbf71",note:"Buy with FISH"},
-{name:"Rare Bait",img:"img/bait-rare.webp",casts:10,luck:3,zonk:3,stock:3,color:"#9b4dff",note:"Quest · Spin · Login"},
-{name:"Golden Bait",img:"img/bait-golden.webp",casts:5,luck:5,zonk:8,stock:1,color:"#ffcf28",note:"Quest · Spin · Login"}];
+{name:"Basic Bait",img:"img/bait-basic.webp",casts:10,luck:1,zonk:0,stock:12,color:"#c98d4b",tier:"COMMON",grad:"linear-gradient(135deg,rgba(201,141,75,.32),rgba(90,58,32,.25) 55%,rgba(255,255,255,.04))",btn:"linear-gradient(180deg,#e0aa63,#b5772f)",note:"🪱 Everyday bait"},
+{name:"Rare Bait",img:"img/bait-rare.webp",casts:10,luck:3,zonk:3,stock:3,color:"#b26bff",tier:"RARE",grad:"linear-gradient(135deg,rgba(155,77,255,.38),rgba(70,25,140,.28) 55%,rgba(255,255,255,.04))",btn:"linear-gradient(180deg,#c07dff,#8a2be2)",note:"📜 Quest · 🎡 Spin · 🎁 Login"},
+{name:"Golden Bait",img:"img/bait-golden.webp",casts:5,luck:5,zonk:8,stock:1,color:"#ffcf28",tier:"LEGENDARY",grad:"linear-gradient(135deg,rgba(255,207,40,.40),rgba(160,95,0,.30) 55%,rgba(255,255,255,.05))",btn:"linear-gradient(180deg,#ffd94d,#f0a500)",note:"📜 Quest · 🎡 Spin · 🎁 Login"}];
 var activeBait=-1,baitLeft=0;
 function baitLuck(){return activeBait>=0?BAITS[activeBait].luck:0;}
 function baitZonkCut(){return activeBait>=0?BAITS[activeBait].zonk:0;}
@@ -683,15 +694,17 @@ function renderBait(){var img=document.getElementById("baitSlotImg"),nm=document
 if(activeBait>=0){var b=BAITS[activeBait];img.src=b.img;img.style.opacity="1";nm.textContent=b.name+" · "+baitLeft+" left";sb.textContent="Luck +"+b.luck+"%"+(b.zonk?" · Zonk -"+b.zonk+"%":"")+" · tap to change";slot.style.borderColor=b.color;}
 else{img.src=BAITS[0].img;img.style.opacity=".45";nm.textContent="No bait";sb.textContent="Tap to choose bait · Luck bonus";slot.style.borderColor="rgba(255,207,40,.45)";}}
 function renderBaitList(){var list=document.getElementById("baitList");if(!list)return;list.innerHTML="";
-BAITS.forEach(function(b,i){var row=document.createElement("div");row.className="baitRow";row.style.borderColor=(i===activeBait?b.color:"rgba(255,255,255,.16)");
+BAITS.forEach(function(b,i){var row=document.createElement("div");row.className="baitRow";row.style.borderColor=b.color;row.style.background=b.grad;row.style.boxShadow=(i===activeBait?"0 0 0 2px "+b.color+",":"")+"0 0 22px "+b.color+"55,inset 0 1px 0 rgba(255,255,255,.18)";
 var isActive=i===activeBait;
-row.innerHTML='<img src="'+b.img+'" alt=""><div style="flex:1"><div class="bt">'+b.name+' <span style="color:#ffe696">x'+b.stock+'</span></div><div class="bd">Luck +'+b.luck+'%'+(b.zonk?' · Zonk -'+b.zonk+'%':'')+' · lasts '+b.casts+' casts<br>'+b.note+(i===0?' · 100 FISH (price TBD)':' · not sold for FISH')+'</div></div>';
-var btn=document.createElement("button");btn.className="baitBtn";
-if(isActive){btn.textContent=baitLeft+" left";btn.disabled=true;}
+row.innerHTML=(isActive?'<div class="bActiveTag">● ACTIVE · '+baitLeft+' LEFT</div>':'')+'<div class="bArt"><img src="'+b.img+'" alt="" style="border:2.5px solid '+b.color+';box-shadow:0 0 18px '+b.color+'88"><div class="bStock">x'+b.stock+'</div></div><div style="flex:1;min-width:0"><div class="bt">'+b.name+'<span class="bPill" style="background:'+b.btn+'">'+b.tier+'</span></div><div class="bChips"><span class="bChip">🍀 Luck <b>+'+b.luck+'%</b></span>'+(b.zonk?'<span class="bChip">🚫 Zonk <b>-'+b.zonk+'%</b></span>':'')+'<span class="bChip">🎣 <b>'+b.casts+' casts</b></span></div><div class="bSrc">'+b.note+'</div></div>';
+var btns=document.createElement("div");btns.className="baitBtns";
+var btn=document.createElement("button");btn.className="baitBtn";btn.style.background=b.btn;if(i===2)btn.style.color="#3a2400";
+if(isActive){btn.textContent="✓ ON HOOK";btn.disabled=true;}
 else if(b.stock>0){btn.textContent="USE";btn.onclick=function(){b.stock--;activeBait=i;baitLeft=b.casts;renderBait();renderBaitList();document.querySelector(".fl-bubble").textContent=b.name+" on the hook! Luck +"+b.luck+"% for "+b.casts+" casts, friend.";};}
-else if(i===0){btn.textContent="BUY 100";btn.onclick=function(){if(qBalance<100){document.querySelector(".fl-bubble").textContent="Not enough FISH, friend.";return;}qBalance-=100;b.stock++;document.querySelectorAll(".balVal,#qBal,#eBal").forEach(function(el){el.textContent=qBalance.toLocaleString("en-US");});renderBaitList();};}
 else{btn.textContent="EMPTY";btn.disabled=true;}
-row.appendChild(btn);list.appendChild(row);});}
+btns.appendChild(btn);
+if(i===0){var buy=document.createElement("button");buy.className="baitBuy";buy.textContent="Buy · 100 FISH";buy.onclick=function(){if(qBalance<100){document.querySelector(".fl-bubble").textContent="Not enough FISH, friend.";return;}qBalance-=100;b.stock++;document.querySelectorAll(".balVal,#qBal,#eBal").forEach(function(el){el.textContent=qBalance.toLocaleString("en-US");});renderBaitList();};btns.appendChild(buy);}
+row.appendChild(btns);list.appendChild(row);});}
 function consumeBait(){if(activeBait<0)return;var b=BAITS[activeBait];baitLeft--;
 if(baitLeft<=0){activeBait=-1;baitLeft=0;renderBait();setTimeout(function(){document.querySelector(".fl-bubble").textContent=b.name+" is finished, friend. Tap the bait slot for more.";},1200);}
 else renderBait();}
